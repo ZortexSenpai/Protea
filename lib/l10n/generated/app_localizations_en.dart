@@ -933,10 +933,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get mentionEveryone => 'Notify everyone in this room';
+
+  @override
   String get mentions => 'Mentions';
 
   @override
   String get message => 'Message';
+
+  @override
+  String messageInRoom(String room) {
+    return 'Message in $room';
+  }
 
   @override
   String get messageHistory => 'Message history';
@@ -1221,6 +1229,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get replyInThread => 'Reply in thread';
+
+  @override
+  String get replyMention => 'Notify the author';
 
   @override
   String get requests => 'Requests';

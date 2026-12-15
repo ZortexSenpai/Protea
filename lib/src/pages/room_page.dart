@@ -21,9 +21,11 @@ import '../emoji_shortcodes.dart';
 import '../event_body.dart';
 import '../gif_proxy.dart';
 import '../l10n.dart';
+import '../mentions.dart';
 import '../motion.dart';
 import '../nicknames.dart';
 import '../notifications.dart';
+import '../outgoing_message.dart';
 import '../room_navigator.dart';
 import '../settings.dart';
 import '../svg.dart';
@@ -40,6 +42,7 @@ import '../widgets/initials_avatar.dart';
 import '../widgets/link_preview.dart';
 import '../widgets/linkified_text.dart';
 import '../widgets/location.dart';
+import '../widgets/mention_autocomplete.dart';
 import '../widgets/message_search_dialog.dart';
 import '../widgets/mxc_avatar.dart';
 import '../widgets/nickname_dialog.dart';
@@ -83,18 +86,33 @@ class RoomPage extends StatefulWidget {
 
 class _RoomPageState extends State<RoomPage> {
   Timeline? _timeline;
-  final _sendController = TextEditingController();
+  final _sendController = MentionTextEditingController();
+  late final _sendMentions = MentionAutocomplete(
+    room: () => widget.room,
+    controller: _sendController,
+  );
   final _itemScrollController = ItemScrollController();
   final _itemPositionsListener = ItemPositionsListener.create();
   Event? _replyTo;
 
+  /// Whether a reply mentions the author of the message it replies to
+  /// (Cinny's "Ping" checkbox, Discord's "@ On"). Kept across replies.
+  bool _replyPing = true;
+
   /// The message being edited in place, Discord-style, in the timeline.
   Event? _editing;
+
+  /// What the editor started with, to tell whether anything changed.
+  ComposerContent? _editInitial;
 
   /// The in-place editor's text and focus. Owned here rather than by the
   /// message bubble: the list drops bubbles scrolled out of view, and an
   /// edit in progress must survive that.
-  final _editController = TextEditingController();
+  final _editController = MentionTextEditingController();
+  late final _editMentions = MentionAutocomplete(
+    room: () => widget.room,
+    controller: _editController,
+  );
   final _editFocusNode = FocusNode();
 
   /// Keeps the editor (with its focus and text input connection) alive when
@@ -105,7 +123,6 @@ class _RoomPageState extends State<RoomPage> {
   Event? _threadRoot;
   final _pageScaffoldKey = GlobalKey<ScaffoldState>();
   final _inputFocusNode = FocusNode();
-  List<User> _mentionSuggestions = [];
   List<SlashCommand> _commandSuggestions = [];
 
   /// File/GIF sends in flight, shown as skeleton bubbles above the composer.
@@ -136,6 +153,9 @@ class _RoomPageState extends State<RoomPage> {
   bool _recording = false;
 
   String get _draftKey => 'draft_${widget.room.id}';
+
+  /// The draft's mentions, as JSON next to its text.
+  String get _draftMentionsKey => 'draft_mentions_${widget.room.id}';
 
   /// Event a "Mark as unread" started from, so the "New messages" divider
   /// can be restored there when the room is reopened. The fully-read marker
@@ -206,16 +226,29 @@ class _RoomPageState extends State<RoomPage> {
         draft.isNotEmpty &&
         mounted &&
         _sendController.text.isEmpty) {
-      _sendController.text = draft;
+      _sendController.content = ComposerContent.fromDraft(
+        draft,
+        prefs.getString(_draftMentionsKey),
+      );
+      _sendMentions.dismiss();
     }
   }
 
-  Future<void> _saveDraft(String text) async {
+  /// Keeps the composer's text and mentions for when the room is opened
+  /// again.
+  Future<void> _saveDraft() async {
+    final content = _sendController.content;
     final prefs = await SharedPreferences.getInstance();
-    if (text.isEmpty) {
+    if (content.text.isEmpty) {
       await prefs.remove(_draftKey);
+      await prefs.remove(_draftMentionsKey);
+      return;
+    }
+    await prefs.setString(_draftKey, content.text);
+    if (content.mentions.isEmpty) {
+      await prefs.remove(_draftMentionsKey);
     } else {
-      await prefs.setString(_draftKey, text);
+      await prefs.setString(_draftMentionsKey, content.mentionsToJson());
     }
   }
 
@@ -235,8 +268,10 @@ class _RoomPageState extends State<RoomPage> {
     HardwareKeyboard.instance.removeHandler(_handleComposerPanelKey);
     ComposerFocus.instance.removeListener(_onComposerFocusRequested);
     _receiptsNotifier.dispose();
+    _sendMentions.dispose();
     _sendController.dispose();
     _inputFocusNode.dispose();
+    _editMentions.dispose();
     _editController.dispose();
     _editFocusNode.dispose();
     super.dispose();
@@ -520,7 +555,8 @@ class _RoomPageState extends State<RoomPage> {
   }
 
   Future<void> _send() async {
-    final text = _sendController.text.trim();
+    final content = _sendController.content.trim();
+    final text = content.text;
     if (text.isEmpty) return;
     // Validate slash commands before the SDK parses them: unknown commands
     // would be dropped silently. A double slash escapes to plain text.
@@ -529,7 +565,7 @@ class _RoomPageState extends State<RoomPage> {
       if (command == 'help') {
         _sendController.clear();
         setState(() => _commandSuggestions = []);
-        _saveDraft('');
+        _saveDraft();
         _showCommandHelp();
         return;
       }
@@ -548,15 +584,17 @@ class _RoomPageState extends State<RoomPage> {
     final replyTo = _replyTo;
     setState(() => _replyTo = null);
     _typingLastSent = null;
-    _saveDraft('');
+    _saveDraft();
     widget.room.setTyping(false).catchError((_) {});
     // Replying means the room has been read after all.
     if (_keepUnread) _clearMarkedUnread();
     final wasInHistory = _timeline?.canRequestFuture ?? false;
     try {
-      await widget.room.sendTextEvent(
-        replaceEmojiShortcodes(text),
-        inReplyTo: replyTo,
+      await sendComposerContent(
+        widget.room,
+        content,
+        replyTo: replyTo,
+        pingReplySender: _replyPing,
       );
       // When sending from a jumped-to history position, return to the live
       // timeline so the new message is visible.
@@ -570,13 +608,15 @@ class _RoomPageState extends State<RoomPage> {
   /// composer is left alone, so a draft (or a reply) in it survives.
   void _startEdit(Event event) {
     final timeline = _timeline;
-    final text =
-        (timeline == null ? event : event.getDisplayEvent(timeline)).rawBody;
-    setState(() => _editing = event);
-    _editController.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
+    final content = composerContentOf(
+      timeline == null ? event : event.getDisplayEvent(timeline),
+      isReply: event.inReplyToEventId() != null,
     );
+    _editInitial = content.trim();
+    setState(() => _editing = event);
+    _editController.content = content;
+    // Ending on an "@word" shouldn't open suggestions before any typing.
+    _editMentions.dismiss();
     // The editor's field is only built with the next frame. A focus node
     // that is not in the tree yet takes the focus once it is, and one that
     // already is (switching from another edit) keeps it as it moves.
@@ -609,18 +649,31 @@ class _RoomPageState extends State<RoomPage> {
     final editing = _editing;
     if (editing == null) return;
     final timeline = _timeline;
-    final original =
-        (timeline == null ? editing : editing.getDisplayEvent(timeline)).rawBody
-            .trim();
-    final text = _editController.text.trim();
+    final current = timeline == null
+        ? editing
+        : editing.getDisplayEvent(timeline);
+    final content = _editController.content.trim();
+    final unchanged = content == _editInitial;
     _cancelEdit();
-    if (text.isEmpty || text == original) return;
+    if (content.text.isEmpty || unchanged) return;
+    // An emote or notice stays one. A leading slash is message text here,
+    // not a command.
+    final msgtype = switch (current.messageType) {
+      MessageTypes.Emote || MessageTypes.Notice => current.messageType,
+      _ => MessageTypes.Text,
+    };
     try {
-      await widget.room.sendTextEvent(
-        replaceEmojiShortcodes(text),
-        editEventId: editing.eventId,
-        // A leading slash is message text here, not a command.
-        parseCommands: false,
+      await widget.room.sendEvent(
+        buildEditContent(
+          original: editing,
+          current: current,
+          newContent: buildMessageContent(
+            widget.room,
+            content,
+            msgtype: msgtype,
+            extraMentions: silentMentions(current),
+          ),
+        ),
       );
     } catch (e) {
       _showError(e);
@@ -659,9 +712,8 @@ class _RoomPageState extends State<RoomPage> {
   }
 
   void _onInputChanged(String text) {
-    _saveDraft(text);
+    _saveDraft();
     _replaceCompletedShortcode();
-    _updateMentionSuggestions();
     _updateCommandSuggestions();
     _updateEmojiSuggestions();
     if (!SettingsScope.of(context).sendTypingNotifications) return;
@@ -801,10 +853,11 @@ class _RoomPageState extends State<RoomPage> {
     List<({Uint8List bytes, String name, String? mimeType})> files,
   ) async {
     if (files.isEmpty) return;
-    final draft = _sendController.text.trim();
+    final draft = _sendController.content.trim();
     final captionControllers = [
       for (var i = 0; i < files.length; i++)
-        TextEditingController(text: i == 0 ? draft : ''),
+        MentionTextEditingController()
+          ..content = i == 0 ? draft : ComposerContent(''),
     ];
     try {
       await _stageAndSendWithCaptions(files, captionControllers, draft);
@@ -817,8 +870,8 @@ class _RoomPageState extends State<RoomPage> {
 
   Future<void> _stageAndSendWithCaptions(
     List<({Uint8List bytes, String name, String? mimeType})> files,
-    List<TextEditingController> captionControllers,
-    String draft,
+    List<MentionTextEditingController> captionControllers,
+    ComposerContent draft,
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -900,22 +953,19 @@ class _RoomPageState extends State<RoomPage> {
     if (confirmed != true || !mounted) return;
     // The composer text moved into the first caption, so it must not stay
     // behind as a draft that gets sent again.
-    if (draft.isNotEmpty && _sendController.text.trim() == draft) {
+    if (!draft.isEmpty && _sendController.content.trim() == draft) {
       _sendController.clear();
-      _saveDraft('');
+      _saveDraft();
     }
     for (final (index, file) in files.indexed) {
-      final caption = captionControllers[index].text.trim();
+      final caption = captionControllers[index].content.trim();
       await _sendBytes(file.bytes, file.name, mimeType: file.mimeType);
       if (caption.isEmpty) continue;
       // Sent even if the file failed: a failed upload stays in the timeline
       // to retry, while text dropped here would be lost. Commands are not
       // parsed — the caption field never offered them.
       try {
-        await widget.room.sendTextEvent(
-          replaceEmojiShortcodes(caption),
-          parseCommands: false,
-        );
+        await widget.room.sendEvent(buildMessageContent(widget.room, caption));
       } catch (e) {
         _showError(e);
       }
@@ -1340,8 +1390,6 @@ class _RoomPageState extends State<RoomPage> {
     setState(() => _threadRoot = event);
   }
 
-  /// Suggests members while an `@word` fragment is being typed before the
-  /// cursor.
   /// Matches an unclosed `:shortcode` fragment right before the cursor;
   /// the colon must start a word so URLs (`https:`) and times don't
   /// trigger suggestions.
@@ -1393,7 +1441,7 @@ class _RoomPageState extends State<RoomPage> {
       ),
     );
     setState(() => _emojiSuggestions = []);
-    _saveDraft(newText);
+    _saveDraft();
   }
 
   /// Typing the closing colon of a known shortcode replaces it with the
@@ -1414,54 +1462,6 @@ class _RoomPageState extends State<RoomPage> {
       text: newText,
       selection: TextSelection.collapsed(offset: colon + emoji.length),
     );
-  }
-
-  void _updateMentionSuggestions() {
-    final text = _sendController.text;
-    final selection = _sendController.selection;
-    final cursor = selection.isValid ? selection.baseOffset : text.length;
-    final match = RegExp(r'@(\w*)$').firstMatch(text.substring(0, cursor));
-    if (match == null) {
-      if (_mentionSuggestions.isNotEmpty) {
-        setState(() => _mentionSuggestions = []);
-      }
-      return;
-    }
-    final query = match.group(1)!.toLowerCase();
-    final suggestions = widget.room
-        .getParticipants()
-        .where(
-          (user) =>
-              user.membership == Membership.join &&
-              user.id != _client.userID &&
-              (user.nickOrDisplayname.toLowerCase().startsWith(query) ||
-                  user.calcDisplayname().toLowerCase().startsWith(query) ||
-                  user.id.toLowerCase().substring(1).startsWith(query)),
-        )
-        .take(5)
-        .toList();
-    setState(() => _mentionSuggestions = suggestions);
-  }
-
-  void _insertMention(User user) {
-    final text = _sendController.text;
-    final selection = _sendController.selection;
-    final cursor = selection.isValid ? selection.baseOffset : text.length;
-    final match = RegExp(r'@(\w*)$').firstMatch(text.substring(0, cursor));
-    if (match == null) return;
-    // Mention fragments are converted to matrix.to pills by the SDK's
-    // markdown parser on send; the raw ID works as a plain fallback.
-    final fragments = user.mentionFragments;
-    final mention = fragments.isNotEmpty ? fragments.first : user.id;
-    final newText = text.replaceRange(match.start, cursor, '$mention ');
-    _sendController.value = TextEditingValue(
-      text: newText,
-      selection: TextSelection.collapsed(
-        offset: match.start + mention.length + 1,
-      ),
-    );
-    setState(() => _mentionSuggestions = []);
-    _saveDraft(newText);
   }
 
   /// Suggests slash commands while the composer holds only `/word`.
@@ -1487,7 +1487,7 @@ class _RoomPageState extends State<RoomPage> {
     setState(() => _commandSuggestions = []);
     if (command.name == 'help') {
       _sendController.clear();
-      _saveDraft('');
+      _saveDraft();
       _showCommandHelp();
       return;
     }
@@ -1498,7 +1498,7 @@ class _RoomPageState extends State<RoomPage> {
       text: text,
       selection: TextSelection.collapsed(offset: text.length),
     );
-    _saveDraft(text);
+    _saveDraft();
   }
 
   void _showCommandHelp() {
@@ -1610,7 +1610,7 @@ class _RoomPageState extends State<RoomPage> {
       prefix,
       suffix ?? prefix,
     );
-    _saveDraft(_sendController.text);
+    _saveDraft();
     _inputFocusNode.requestFocus();
   }
 
@@ -1633,7 +1633,7 @@ class _RoomPageState extends State<RoomPage> {
         extentOffset: urlStart + placeholder.length,
       ),
     );
-    _saveDraft(_sendController.text);
+    _saveDraft();
     _inputFocusNode.requestFocus();
   }
 
@@ -1751,6 +1751,23 @@ class _RoomPageState extends State<RoomPage> {
                 ],
               ),
             ),
+            // Replies to own messages have nobody to notify.
+            if (replyTo.senderId != _client.userID)
+              IconButton(
+                tooltip: context.l10n.replyMention,
+                isSelected: _replyPing,
+                icon: Icon(
+                  Icons.alternate_email,
+                  size: 18,
+                  color: colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
+                ),
+                selectedIcon: Icon(
+                  Icons.alternate_email,
+                  size: 18,
+                  color: colorScheme.primary,
+                ),
+                onPressed: () => setState(() => _replyPing = !_replyPing),
+              ),
             IconButton(
               icon: const Icon(Icons.close, size: 18),
               onPressed: () => setState(() => _replyTo = null),
@@ -1943,6 +1960,7 @@ class _RoomPageState extends State<RoomPage> {
                                           editor: _InlineMessageEditor(
                                             key: _editorKey,
                                             controller: _editController,
+                                            mentions: _editMentions,
                                             focusNode: _editFocusNode,
                                             onSave: _submitEdit,
                                             onCancel: _cancelEdit,
@@ -2046,55 +2064,7 @@ class _RoomPageState extends State<RoomPage> {
                                     ),
                                   ),
                           ),
-                          CollapsiblePanel(
-                            axis: Axis.vertical,
-                            alignment: Alignment.bottomCenter,
-                            child: _mentionSuggestions.isEmpty
-                                ? null
-                                : Container(
-                                    margin: const EdgeInsets.fromLTRB(
-                                      8,
-                                      4,
-                                      8,
-                                      0,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.surfaceContainerHigh,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    constraints: const BoxConstraints(
-                                      maxHeight: 240,
-                                    ),
-                                    child: ListView(
-                                      shrinkWrap: true,
-                                      children: [
-                                        for (final user in _mentionSuggestions)
-                                          ListTile(
-                                            dense: true,
-                                            leading: MxcAvatar(
-                                              client: _client,
-                                              name: user.nickOrDisplayname,
-                                              avatarUrl: user.avatarUrl,
-                                              radius: 12,
-                                            ),
-                                            title: Text(
-                                              user.nickOrDisplayname,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            subtitle: Text(
-                                              user.id,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                            onTap: () => _insertMention(user),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                          ),
+                          MentionSuggestionPanel(autocomplete: _sendMentions),
                           CollapsiblePanel(
                             axis: Axis.vertical,
                             alignment: Alignment.bottomCenter,
@@ -2236,6 +2206,15 @@ class _RoomPageState extends State<RoomPage> {
                                           Expanded(
                                             child: Focus(
                                               onKeyEvent: (node, event) {
+                                                // Open mention suggestions
+                                                // take arrows, Tab, Enter
+                                                // and Escape.
+                                                if (_sendMentions.handleKey(
+                                                      event,
+                                                    ) ==
+                                                    KeyEventResult.handled) {
+                                                  return KeyEventResult.handled;
+                                                }
                                                 if (event is! KeyDownEvent) {
                                                   return KeyEventResult.ignored;
                                                 }
@@ -3368,14 +3347,25 @@ class _MessageBubbleState extends State<_MessageBubble> {
   /// Flutter skip that whole subtree when the source hasn't changed.
   Widget? _htmlContent;
   String? _htmlSource;
+  bool? _htmlMentionsRoom;
 
-  Widget _htmlMessage(String html) {
-    if (_htmlSource != html) {
+  /// [displayEvent]'s formatted text as [html]; its `m.mentions` decide
+  /// whether "@room" shows as a pill.
+  Widget _htmlMessage(String html, Event displayEvent) {
+    final mentionsRoom =
+        displayEvent.content
+            .tryGetMap<String, Object?>('m.mentions')
+            ?.tryGet<bool>('room') ??
+        false;
+    if (_htmlSource != html || _htmlMentionsRoom != mentionsRoom) {
       _htmlSource = html;
+      _htmlMentionsRoom = mentionsRoom;
       _htmlContent = HtmlMessage(
         html: html,
         client: event.room.client,
         room: event.room,
+        mentionsRoom: mentionsRoom,
+        onOpenEvent: widget.onJumpToMessage,
       );
     }
     return _htmlContent!;
@@ -3401,30 +3391,26 @@ class _MessageBubbleState extends State<_MessageBubble> {
   Event get event => widget.event;
   Timeline get timeline => widget.timeline;
 
-  /// True when someone else's message mentions the current user — via the
-  /// `m.mentions` field, an `@room` mention, or (legacy fallback for clients
-  /// that don't send `m.mentions`) the raw user ID in the body.
-  bool get _mentionsMe {
+  /// True when someone else's message, as shown now ([displayEvent], the
+  /// latest edit), mentions the current user: in `m.mentions`, or by an
+  /// `@room` from a sender allowed to notify the room (the spec's
+  /// `.m.rule.is_room_mention`). Messages without `m.mentions`, from
+  /// clients that predate it, count when they contain the user ID.
+  bool _mentionsMe(Event displayEvent) {
     final userId = event.room.client.userID;
     if (userId == null || widget.ownMessage) return false;
-    for (final content in [
-      event.content,
-      if (event.content['m.new_content'] is Map<String, Object?>)
-        event.content['m.new_content'] as Map<String, Object?>,
-    ]) {
-      final mentions = content['m.mentions'];
-      if (mentions is Map) {
-        final userIds = mentions['user_ids'];
-        if (userIds is List && userIds.contains(userId)) return true;
-        if (mentions['room'] == true) return true;
-        continue;
-      }
-      final formatted = content['formatted_body'];
-      if (formatted is String && formatted.contains(userId)) return true;
-      final body = content['body'];
-      if (body is String && body.contains(userId)) return true;
+    final content = displayEvent.content;
+    final mentions = content['m.mentions'];
+    if (mentions is Map) {
+      final userIds = mentions['user_ids'];
+      if (userIds is List && userIds.contains(userId)) return true;
+      return mentions['room'] == true &&
+          event.room.canSendNotification(event.senderId);
     }
-    return false;
+    final formatted = content['formatted_body'];
+    if (formatted is String && formatted.contains(userId)) return true;
+    final body = content['body'];
+    return body is String && body.contains(userId);
   }
 
   bool get ownMessage => widget.ownMessage;
@@ -4278,7 +4264,7 @@ class _MessageBubbleState extends State<_MessageBubble> {
         : Padding(
             padding: const EdgeInsets.only(top: 6),
             child: captionHtml != null
-                ? _htmlMessage(captionHtml)
+                ? _htmlMessage(captionHtml, displayEvent)
                 : LinkifiedText(caption),
           );
 
@@ -4327,7 +4313,10 @@ class _MessageBubbleState extends State<_MessageBubble> {
           editor
         else if (includeText)
           if (isHtml)
-            _htmlMessage(replaceEmojiShortcodes(displayEvent.formattedText))
+            _htmlMessage(
+              replaceEmojiShortcodes(displayEvent.formattedText),
+              displayEvent,
+            )
           else if (isSingleEmoji(body))
             // Jumbo: a message that is just one emoji renders it large.
             Text(body, style: const TextStyle(fontSize: jumboEmojiSize))
@@ -4621,7 +4610,7 @@ class _MessageBubbleState extends State<_MessageBubble> {
       MessageLayout.text => textLayout(),
     };
 
-    final mentionsMe = _mentionsMe;
+    final mentionsMe = _mentionsMe(displayEvent);
     final messageRow = MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
@@ -4712,17 +4701,23 @@ class _InlineMessageEditor extends StatelessWidget {
   const _InlineMessageEditor({
     super.key,
     required this.controller,
+    required this.mentions,
     required this.focusNode,
     required this.onSave,
     required this.onCancel,
   });
 
   final TextEditingController controller;
+  final MentionAutocomplete mentions;
   final FocusNode focusNode;
   final VoidCallback onSave;
   final VoidCallback onCancel;
 
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
+    // Open mention suggestions take arrows, Tab, Enter and Escape.
+    if (mentions.handleKey(event) == KeyEventResult.handled) {
+      return KeyEventResult.handled;
+    }
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final keyboard = HardwareKeyboard.instance;
     final key = event.logicalKey;
@@ -4777,6 +4772,10 @@ class _InlineMessageEditor extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
+          MentionSuggestionPanel(
+            autocomplete: mentions,
+            margin: const EdgeInsets.only(bottom: 4),
+          ),
           Focus(
             canRequestFocus: false,
             skipTraversal: true,
@@ -5129,10 +5128,15 @@ class _ThreadPanel extends StatefulWidget {
 }
 
 class _ThreadPanelState extends State<_ThreadPanel> {
-  final _controller = TextEditingController();
+  final _controller = MentionTextEditingController();
+  late final _mentions = MentionAutocomplete(
+    room: () => widget.room,
+    controller: _controller,
+  );
 
   @override
   void dispose() {
+    _mentions.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -5144,13 +5148,14 @@ class _ThreadPanelState extends State<_ThreadPanel> {
         ..sort((a, b) => a.originServerTs.compareTo(b.originServerTs));
 
   Future<void> _send() async {
-    final text = _controller.text.trim();
-    if (text.isEmpty) return;
+    final content = _controller.content.trim();
+    if (content.isEmpty) return;
     _controller.clear();
     try {
       final replies = _replies;
-      await widget.room.sendTextEvent(
-        replaceEmojiShortcodes(text),
+      await sendComposerContent(
+        widget.room,
+        content,
         threadRootEventId: widget.root.eventId,
         threadLastEventId: replies.isEmpty ? null : replies.last.eventId,
       );
@@ -5213,6 +5218,7 @@ class _ThreadPanelState extends State<_ThreadPanel> {
             ),
           ),
           const Divider(height: 1),
+          MentionSuggestionPanel(autocomplete: _mentions),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(8),
@@ -5221,6 +5227,12 @@ class _ThreadPanelState extends State<_ThreadPanel> {
                   Expanded(
                     child: Focus(
                       onKeyEvent: (node, event) {
+                        // Open mention suggestions take arrows, Tab,
+                        // Enter and Escape.
+                        if (_mentions.handleKey(event) ==
+                            KeyEventResult.handled) {
+                          return KeyEventResult.handled;
+                        }
                         // Enter sends, Shift+Enter inserts a line break.
                         if (event is KeyDownEvent &&
                             (event.logicalKey == LogicalKeyboardKey.enter ||

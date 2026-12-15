@@ -93,13 +93,22 @@ void _addKaomojiCommand(Client client, String name, String kaomoji) {
   });
 }
 
+/// Commands that append a kaomoji to the message. The composer sends
+/// these itself (so mentions in them work); the registered commands cover
+/// other callers of the SDK's command parser.
+const kaomojiCommands = {
+  'shrug': r'¯\_(ツ)_/¯',
+  'tableflip': '(╯°□°)╯︵ ┻━┻',
+  'unflip': '┬─┬ ノ( ゜-゜ノ)',
+  'lenny': '( ͡° ͜ʖ ͡°)',
+};
+
 /// Registers Protea's additional slash commands on top of the SDK defaults
 /// (/me, /plain, /react, /invite, /kick, /ban, …).
 void registerProteaCommands(Client client) {
-  _addKaomojiCommand(client, 'shrug', r'¯\_(ツ)_/¯');
-  _addKaomojiCommand(client, 'tableflip', '(╯°□°)╯︵ ┻━┻');
-  _addKaomojiCommand(client, 'unflip', '┬─┬ ノ( ゜-゜ノ)');
-  _addKaomojiCommand(client, 'lenny', '( ͡° ͜ʖ ͡°)');
+  for (final MapEntry(key: name, value: kaomoji) in kaomojiCommands.entries) {
+    _addKaomojiCommand(client, name, kaomoji);
+  }
 
   client.addCommand('spoiler', (args, stdout) async {
     final room = args.room;
