@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:matrix/matrix.dart';
 
 import 'l10n.dart';
+import 'reactions.dart';
 
 /// A slash command shown in the composer's command palette. The SDK
 /// registers more (e.g. /sendraw); this list is what we surface to users.
@@ -104,11 +105,32 @@ const kaomojiCommands = {
 };
 
 /// Registers Protea's additional slash commands on top of the SDK defaults
-/// (/me, /plain, /react, /invite, /kick, /ban, …).
+/// (/me, /plain, /invite, /kick, /ban, …), and its own /react.
 void registerProteaCommands(Client client) {
   for (final MapEntry(key: name, value: kaomoji) in kaomojiCommands.entries) {
     _addKaomojiCommand(client, name, kaomoji);
   }
+
+  // Replaces the SDK's /react, which looked the shortcode up among emotes
+  // only and sent no MSC4027 shortcode: a sticker-only image (as Protea's
+  // stickers are) went out as the bare text ":name:".
+  client.addCommand('react', (args, stdout) async {
+    final inReplyTo = args.inReplyTo;
+    if (inReplyTo == null) return null;
+    final room = args.room;
+    if (room == null) throw RoomCommandException();
+    final reaction = args.msg.split(' ').first.trim();
+    if (reaction.isEmpty) {
+      throw CommandException('You must provide a reaction when using /react');
+    }
+    final emote = resolveReactionEmote(room, reaction);
+    return sendReaction(
+      room,
+      inReplyTo.eventId,
+      emote?.url.toString() ?? reaction,
+      shortcode: emote?.shortcode ?? '',
+    );
+  });
 
   client.addCommand('spoiler', (args, stdout) async {
     final room = args.room;

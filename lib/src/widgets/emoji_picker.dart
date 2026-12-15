@@ -7,16 +7,17 @@ import '../motion.dart';
 import 'mxc_avatar.dart';
 
 /// A custom emote available to the current room (MSC2545): the shortcode
-/// token to insert into the composer and the image to preview. The token
-/// is resolved to an `<img data-mx-emoticon>` by the SDK's markdown parser
-/// when the message is sent.
+/// token to pick and the image to preview. In the composer the token is
+/// resolved to an `<img data-mx-emoticon>` by the SDK's markdown parser
+/// when the message is sent; as a reaction, by `resolveReactionEmote`.
 typedef PickerEmote = ({String token, String shortcode, Uri url});
 
 /// Shows the emoji grid as a small popover anchored to [context]'s widget
 /// (the message bubble whose reaction button was pressed) — no modal
-/// dialog, no dimmed barrier. Returns the picked emoji, or null when
-/// dismissed by Esc or a click elsewhere.
-Future<String?> showEmojiPicker(BuildContext context) {
+/// dialog, no dimmed barrier. With [room], the emotes available there are
+/// offered too, picked as their shortcode token. Returns the picked emoji
+/// or token, or null when dismissed by Esc or a click elsewhere.
+Future<String?> showEmojiPicker(BuildContext context, {Room? room}) {
   final overlayBox =
       Overlay.of(context).context.findRenderObject()! as RenderBox;
   final anchorBox = context.findRenderObject() as RenderBox?;
@@ -42,6 +43,7 @@ Future<String?> showEmojiPicker(BuildContext context) {
             width: 360,
             height: 400,
             child: EmojiPickerPanel(
+              room: room,
               onSelected: (emoji) => Navigator.pop(context, emoji),
             ),
           ),

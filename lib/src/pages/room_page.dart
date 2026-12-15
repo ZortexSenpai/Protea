@@ -26,6 +26,7 @@ import '../motion.dart';
 import '../nicknames.dart';
 import '../notifications.dart';
 import '../outgoing_message.dart';
+import '../reactions.dart';
 import '../room_navigator.dart';
 import '../settings.dart';
 import '../svg.dart';
@@ -49,6 +50,7 @@ import '../widgets/nickname_dialog.dart';
 import '../widgets/pinned_messages_dialog.dart';
 import '../widgets/poll.dart';
 import '../widgets/presence_indicator.dart';
+import '../widgets/reaction_key_label.dart';
 import '../widgets/reactions_dialog.dart';
 import '../widgets/sticker_picker.dart';
 import '../widgets/user_banner.dart';
@@ -3450,24 +3452,41 @@ class _MessageBubbleState extends State<_MessageBubble> {
         initialKey: key,
       );
 
-  Future<void> _toggleReaction(BuildContext context, String key) async {
-    final reactions = event.aggregatedEvents(
-      timeline,
-      RelationshipTypes.reaction,
+  /// Opens the emoji picker, the room's custom emotes included, and toggles
+  /// the reaction picked. An emote reacts with its image (MSC4027).
+  Future<void> _pickReaction(BuildContext context) async {
+    final picked = await showEmojiPicker(context, room: event.room);
+    if (picked == null || !context.mounted) return;
+    final emote = resolveReactionEmote(event.room, picked);
+    await _toggleReaction(
+      context,
+      emote?.url.toString() ?? picked,
+      shortcode: emote?.shortcode,
     );
-    Event? ownReaction;
-    for (final reaction in reactions) {
-      if (reaction.senderId == _client.userID &&
-          _reactionKey(reaction) == key) {
-        ownReaction = reaction;
-        break;
-      }
-    }
+  }
+
+  /// Adds the reaction [key], or takes back our own. A custom emoji key
+  /// goes out with [shortcode], else with the one other reactions with
+  /// this key carry.
+  Future<void> _toggleReaction(
+    BuildContext context,
+    String key, {
+    String? shortcode,
+  }) async {
+    final sameKey = _reactionsByKey()[key] ?? const <Event>[];
+    final ownReaction = sameKey
+        .where((reaction) => reaction.senderId == _client.userID)
+        .firstOrNull;
     try {
       if (ownReaction != null) {
         await ownReaction.redactEvent();
       } else {
-        await event.room.sendReaction(event.eventId, key);
+        await sendReaction(
+          event.room,
+          event.eventId,
+          key,
+          shortcode: shortcode ?? reactionShortcode(sameKey),
+        );
       }
     } catch (e) {
       if (context.mounted) {
@@ -3605,10 +3624,7 @@ class _MessageBubbleState extends State<_MessageBubble> {
     if (selected.startsWith('react:')) {
       await _toggleReaction(context, selected.substring('react:'.length));
     } else if (selected == 'more-reactions') {
-      final emoji = await showEmojiPicker(context);
-      if (emoji != null && context.mounted) {
-        await _toggleReaction(context, emoji);
-      }
+      await _pickReaction(context);
     } else if (selected == 'reactions') {
       _showReactions(context);
     } else if (selected == 'reply') {
@@ -3792,12 +3808,7 @@ class _MessageBubbleState extends State<_MessageBubble> {
                   _hoverButton(
                     icon: Icons.add_reaction_outlined,
                     tooltip: context.l10n.addReaction,
-                    onTap: () async {
-                      final emoji = await showEmojiPicker(context);
-                      if (emoji != null && mounted) {
-                        await _toggleReaction(context, emoji);
-                      }
-                    },
+                    onTap: () => _pickReaction(context),
                   ),
                   _hoverButton(
                     icon: Icons.reply,
@@ -3881,24 +3892,25 @@ class _MessageBubbleState extends State<_MessageBubble> {
     );
   }
 
-  /// The inside of one reaction chip: the reaction key and the count. A key
-  /// that is an `mxc://` URI is a custom emoji reaction (MSC4027) and shows
-  /// the image instead of the raw URI text.
+  /// The inside of one reaction chip: the reaction key and the count. A
+  /// custom emoji key, an `mxc://` URI (MSC4027) or a bare `:shortcode:`,
+  /// shows the image instead of the key text (see [ReactionKeyLabel]).
   Widget _reactionChipContent(String key, List<Event> reactions) {
     const style = TextStyle(fontSize: 13);
-    final mxc = Uri.tryParse(key);
-    if (mxc == null || !mxc.isScheme('mxc')) {
-      return Text('$key ${reactions.length}', style: style);
-    }
-    // MSC4027 names the emote in an optional top-level shortcode field,
-    // shown as tooltip and as text fallback when the image fails to load.
-    final shortcode = reactions
-        .map((reaction) => reaction.content.tryGet<String>('shortcode') ?? '')
-        .firstWhere((code) => code.isNotEmpty, orElse: () => '');
+    final custom =
+        (Uri.tryParse(key)?.isScheme('mxc') ?? false) ||
+        isShortcodeReactionKey(key);
+    if (!custom) return Text('$key ${reactions.length}', style: style);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        InlineEmote(client: _client, uri: mxc, name: shortcode, size: 18),
+        ReactionKeyLabel(
+          room: event.room,
+          reactionKey: key,
+          reactions: reactions,
+          size: 18,
+          style: style,
+        ),
         const SizedBox(width: 4),
         Text('${reactions.length}', style: style),
       ],

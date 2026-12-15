@@ -3,8 +3,8 @@ import 'package:matrix/matrix.dart';
 
 import '../l10n.dart';
 import '../nicknames.dart';
-import 'html_message.dart';
 import 'mxc_avatar.dart';
+import 'reaction_key_label.dart';
 
 /// Shows who reacted to a message with which emoji. [reactions] maps each
 /// reaction key to its reaction events; [initialKey] preselects that
@@ -49,22 +49,15 @@ class _ReactionsDialogState extends State<ReactionsDialog> {
   }
 
   /// The reaction key rendered as text, or as the custom emote image for
-  /// an `mxc://` key (MSC4027).
-  Widget _keyLabel(String key, List<Event> events, {double size = 18}) {
-    final mxc = Uri.tryParse(key);
-    if (mxc == null || !mxc.isScheme('mxc')) {
-      return Text(key, style: TextStyle(fontSize: size));
-    }
-    final shortcode = events
-        .map((reaction) => reaction.content.tryGet<String>('shortcode') ?? '')
-        .firstWhere((code) => code.isNotEmpty, orElse: () => '');
-    return InlineEmote(
-      client: widget.room.client,
-      uri: mxc,
-      name: shortcode,
-      size: size,
-    );
-  }
+  /// a custom emoji key (see [ReactionKeyLabel]).
+  Widget _keyLabel(String key, List<Event> events, {double size = 18}) =>
+      ReactionKeyLabel(
+        room: widget.room,
+        reactionKey: key,
+        reactions: events,
+        size: size,
+        style: TextStyle(fontSize: size),
+      );
 
   Widget _tab(BuildContext context, String? key, Widget label, int count) {
     final colorScheme = Theme.of(context).colorScheme;
