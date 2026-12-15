@@ -7,11 +7,17 @@ import 'package:flutter_highlight/themes/atom-one-light.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:highlight/highlight.dart' show Node, highlight;
 import 'package:highlight/languages/all.dart';
+import 'package:html/dom.dart' as dom;
+import 'package:html/parser.dart' as html_parser;
 import 'package:matrix/matrix.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../emoji_shortcodes.dart';
+import '../l10n.dart';
+import '../mentions.dart';
 import '../nicknames.dart';
+import '../pages/room_page.dart';
+import '../room_navigator.dart';
 import '../svg.dart';
 import 'mxc_avatar.dart';
 import 'user_profile_card.dart';
@@ -19,45 +25,35 @@ import 'user_profile_card.dart';
 /// Render size for a message that is just one emoji or one custom emote.
 const jumboEmojiSize = 48.0;
 
-/// Extracts the user ID from a `matrix.to` or `matrix:` user link, or null
-/// when the link points at anything else.
-String? mentionUserId(String? href) {
-  if (href == null) return null;
-  final uri = Uri.tryParse(href);
-  if (uri == null) return null;
-  String? target;
-  if (uri.host == 'matrix.to') {
-    var fragment = uri.fragment;
-    if (fragment.startsWith('/')) fragment = fragment.substring(1);
-    try {
-      target = Uri.decodeComponent(fragment);
-    } on ArgumentError {
-      return null;
-    }
-  } else if (uri.isScheme('matrix') && uri.path.startsWith('u/')) {
-    target = '@${uri.path.substring(2)}';
-  }
-  if (target == null) return null;
-  final query = target.indexOf('?');
-  if (query != -1) target = target.substring(0, query);
-  return target.startsWith('@') && target.contains(':') ? target : null;
-}
-
 /// Renders the formatted (`org.matrix.custom.html`) body of a message:
 /// headings, bold, italic, strikethrough, quotes, lists, links, mention
 /// pills and syntax-highlighted code blocks.
 class HtmlMessage extends StatelessWidget {
-  const HtmlMessage({super.key, required this.html, this.client, this.room});
+  const HtmlMessage({
+    super.key,
+    required this.html,
+    this.client,
+    this.room,
+    this.mentionsRoom = false,
+    this.onOpenEvent,
+  });
 
   final String html;
 
-  /// When set, `matrix.to` user links render as tappable mention pills that
-  /// open the profile card.
+  /// When set, `matrix.to`/`matrix:` links to users, rooms and messages
+  /// render as tappable mention pills.
   final Client? client;
 
-  /// When set, profile cards opened from mention pills show the user's role
-  /// in this room.
+  /// The room the message is in: mention pills show member names from it,
+  /// and profile cards opened from them the user's role.
   final Room? room;
+
+  /// Whether the message's `m.mentions` notifies the whole room; its
+  /// "@room" then shows as a pill.
+  final bool mentionsRoom;
+
+  /// Shows a message of [room] that a tapped message link points at.
+  final ValueChanged<String>? onOpenEvent;
 
   /// Removes the quoted fallback block of rich replies; the bubble already
   /// renders its own reply preview.
@@ -79,7 +75,8 @@ class HtmlMessage extends StatelessWidget {
       margin: Margins.symmetric(vertical: 4),
     );
     final client = this.client;
-    final data = _stripReplyFallback(html);
+    var data = _stripReplyFallback(html);
+    if (mentionsRoom && data.contains('@room')) data = _markRoomMentions(data);
     // Jumbo: a message that is just one emoji or one custom emote renders
     // it large, like the plain-text message path does for bare emoji.
     final jumbo = data.contains('data-mx-emoticon')
@@ -89,7 +86,8 @@ class HtmlMessage extends StatelessWidget {
       data: data,
       shrinkWrap: true,
       extensions: [
-        if (client != null) _MentionExtension(client, room),
+        if (client != null) _MentionExtension(client, room, onOpenEvent),
+        if (mentionsRoom) _RoomMentionExtension(),
         if (client != null)
           _EmoticonExtension(client, size: jumbo ? jumboEmojiSize : 24),
         const _LinkExtension(),
@@ -211,65 +209,253 @@ class _LinkExtension extends HtmlExtension {
   }
 }
 
-/// Renders `matrix.to`/`matrix:` user links as tappable mention pills that
-/// open the profile card.
+/// Marks the "@room" mentions in [html] — plain text, as the spec has
+/// them — with a span for [_RoomMentionExtension]; not inside links or
+/// code.
+String _markRoomMentions(String html) {
+  final fragment = html_parser.parseFragment(html);
+  final pattern = RegExp(r'(?<![\w@])@room(?!\w)');
+  void visit(dom.Node node) {
+    for (final child in [...node.nodes]) {
+      if (child is dom.Element) {
+        if (const {'a', 'code', 'pre'}.contains(child.localName)) continue;
+        visit(child);
+        continue;
+      }
+      if (child is! dom.Text) continue;
+      final text = child.data;
+      var position = 0;
+      for (final match in pattern.allMatches(text)) {
+        if (match.start > position) {
+          node.insertBefore(
+            dom.Text(text.substring(position, match.start)),
+            child,
+          );
+        }
+        node.insertBefore(
+          dom.Element.tag('span')
+            ..attributes[_roomMentionAttribute] = ''
+            ..append(dom.Text(everyoneMentionId)),
+          child,
+        );
+        position = match.end;
+      }
+      if (position == 0) continue;
+      if (position < text.length) {
+        node.insertBefore(dom.Text(text.substring(position)), child);
+      }
+      child.remove();
+    }
+  }
+
+  visit(fragment);
+  return fragment.outerHtml;
+}
+
+const _roomMentionAttribute = 'data-protea-room-mention';
+
+/// [pill] as an inline span whose text sits on the line's baseline.
+/// flutter_html's default places widgets on the bottom of the line, which
+/// lifts the pill's text above the words around it.
+WidgetSpan _pillSpan(Widget pill) => WidgetSpan(
+  alignment: PlaceholderAlignment.baseline,
+  baseline: TextBaseline.alphabetic,
+  child: pill,
+);
+
+/// The text style the element would have had, for a pill's label to
+/// match the size of the words around it.
+TextStyle? _elementTextStyle(ExtensionContext context) =>
+    context.styledElement?.style.generateTextStyle();
+
+/// Renders the spans [_markRoomMentions] adds as "@room" pills.
+class _RoomMentionExtension extends TagExtension {
+  _RoomMentionExtension()
+    : super.inline(
+        tagsToExtend: {'span'},
+        builder: (extensionContext) => _pillSpan(
+          _MentionPill(
+            label: everyoneMentionId,
+            strong: true,
+            textStyle: _elementTextStyle(extensionContext),
+          ),
+        ),
+      );
+
+  @override
+  bool matches(ExtensionContext context) =>
+      context.elementName == 'span' &&
+      context.attributes.containsKey(_roomMentionAttribute);
+}
+
+/// Renders `matrix.to`/`matrix:` links as tappable mention pills, like
+/// Cinny: users by their current name in the room (a nickname wins),
+/// rooms by their name when joined, links to messages as "Message in …".
+/// A room link reading "@room" is Cinny's way of sending an @room.
 class _MentionExtension extends TagExtension {
-  _MentionExtension(Client client, Room? room)
-    : super(
+  _MentionExtension(
+    Client client,
+    Room? room,
+    ValueChanged<String>? onOpenEvent,
+  ) : super.inline(
         tagsToExtend: {'a'},
         builder: (extensionContext) {
-          final userId = mentionUserId(extensionContext.attributes['href'])!;
+          final href = extensionContext.attributes['href'];
           final text = extensionContext.element?.text.trim() ?? '';
-          final nickname = nicknameOf(client, userId);
-          return _MentionPill(
-            client: client,
-            room: room,
-            userId: userId,
-            label: nickname != null
-                ? (text.startsWith('@') ? '@$nickname' : nickname)
-                : text.isEmpty
-                ? userId
-                : text,
-          );
+          final textStyle = _elementTextStyle(extensionContext);
+          return _pillSpan(switch (parseMatrixLink(href)!) {
+            MatrixUserLink(:final userId) => _MentionPill(
+              label: _userPillLabel(client, room, userId, text, href),
+              strong: userId == client.userID,
+              textStyle: textStyle,
+              onTap: (context) => showUserProfileCard(
+                context,
+                client: client,
+                userId: userId,
+                room: room,
+              ),
+            ),
+            MatrixRoomLink(eventId: null) when text == everyoneMentionId =>
+              _MentionPill(
+                label: everyoneMentionId,
+                strong: true,
+                textStyle: textStyle,
+              ),
+            final MatrixRoomLink link => _RoomLinkPill(
+              client: client,
+              room: room,
+              link: link,
+              text: text,
+              href: href,
+              textStyle: textStyle,
+              onOpenEvent: onOpenEvent,
+            ),
+          });
         },
       );
 
   @override
   bool matches(ExtensionContext context) =>
       context.elementName == 'a' &&
-      mentionUserId(context.attributes['href']) != null;
+      parseMatrixLink(context.attributes['href']) != null;
 }
 
-class _MentionPill extends StatelessWidget {
-  const _MentionPill({
+/// Whether a link's [text] says more than its [href] does.
+bool _isLabel(String text, String? href) =>
+    text.isNotEmpty &&
+    text != href &&
+    !text.startsWith('https://') &&
+    !text.startsWith('http://') &&
+    !text.startsWith('matrix:');
+
+String _userPillLabel(
+  Client client,
+  Room? room,
+  String userId,
+  String text,
+  String? href,
+) {
+  final nickname = nicknameOf(client, userId);
+  if (nickname != null) return '@$nickname';
+  final displayName = room
+      ?.getState(EventTypes.RoomMember, userId)
+      ?.content
+      .tryGet<String>('displayname')
+      ?.trim();
+  if (displayName != null && displayName.isNotEmpty) {
+    return displayName.startsWith('@') ? displayName : '@$displayName';
+  }
+  final label = normalizeMentionLabel(text);
+  if (!_isLabel(label, href)) return userId;
+  return label.startsWith('@') ? label : '@$label';
+}
+
+class _RoomLinkPill extends StatelessWidget {
+  const _RoomLinkPill({
     required this.client,
     required this.room,
-    required this.userId,
-    required this.label,
+    required this.link,
+    required this.text,
+    required this.href,
+    required this.textStyle,
+    required this.onOpenEvent,
   });
 
   final Client client;
   final Room? room;
-  final String userId;
+  final MatrixRoomLink link;
+  final String text;
+  final String? href;
+  final TextStyle? textStyle;
+  final ValueChanged<String>? onOpenEvent;
+
+  void _open(BuildContext context) {
+    final target = joinedRoomFor(client, link.roomIdOrAlias);
+    final eventId = link.eventId;
+    if (target != null) {
+      final here = target.id == room?.id;
+      if (here && eventId != null && onOpenEvent != null) {
+        onOpenEvent!(eventId);
+        return;
+      }
+      if (here) return;
+      if (RoomNavigator.instance.open(target.id)) return;
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => RoomPage(room: target)));
+      return;
+    }
+    final href = this.href;
+    if (href != null) {
+      launchUrl(Uri.parse(href), mode: LaunchMode.externalApplication);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final target = joinedRoomFor(client, link.roomIdOrAlias);
+    final roomName = target == null ? null : '#${target.nickOrDisplayname}';
+    final String label;
+    if (_isLabel(text, href) && (link.eventId != null || roomName == null)) {
+      label = text;
+    } else if (link.eventId != null) {
+      label = context.l10n.messageInRoom(roomName ?? link.roomIdOrAlias);
+    } else {
+      label = roomName ?? link.roomIdOrAlias;
+    }
+    return _MentionPill(label: label, textStyle: textStyle, onTap: _open);
+  }
+}
+
+class _MentionPill extends StatelessWidget {
+  const _MentionPill({
+    required this.label,
+    this.strong = false,
+    this.textStyle,
+    this.onTap,
+  });
+
   final String label;
+
+  /// Filled in, for mentions of the current user (and @room), which the
+  /// spec asks to stand out from other mentions.
+  final bool strong;
+
+  /// The style of the text around the pill; its size and font carry over.
+  final TextStyle? textStyle;
+  final void Function(BuildContext context)? onTap;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    // Mentions of the current user stand out more than other pills.
-    final isSelf = userId == client.userID;
+    final onTap = this.onTap;
     return InkWell(
-      onTap: () => showUserProfileCard(
-        context,
-        client: client,
-        userId: userId,
-        room: room,
-      ),
+      onTap: onTap == null ? null : () => onTap(context),
       borderRadius: BorderRadius.circular(8),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         decoration: BoxDecoration(
-          color: isSelf
+          color: strong
               ? colorScheme.primary
               : colorScheme.primary.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(8),
@@ -277,7 +463,11 @@ class _MentionPill extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            color: isSelf ? colorScheme.onPrimary : colorScheme.primary,
+            fontSize: textStyle?.fontSize,
+            height: textStyle?.height,
+            fontFamily: textStyle?.fontFamily,
+            fontFamilyFallback: textStyle?.fontFamilyFallback,
+            color: strong ? colorScheme.onPrimary : colorScheme.primary,
             fontWeight: FontWeight.w600,
           ),
         ),

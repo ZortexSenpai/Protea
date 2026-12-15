@@ -406,8 +406,17 @@
       }
     }
   },
+  "mentionEveryone": "Notify everyone in this room",
   "mentions": "Mentions",
   "message": "Message",
+  "messageInRoom": "Message in {room}",
+  "@messageInRoom": {
+    "placeholders": {
+      "room": {
+        "type": "String"
+      }
+    }
+  },
   "messageHistory": "Message history",
   "messageLayout": "Message layout",
   "messageLayoutDescription": "How messages are displayed in chats.",
@@ -539,6 +548,7 @@
   },
   "reply": "Reply",
   "replyInThread": "Reply in thread",
+  "replyMention": "Notify the author",
   "requests": "Requests",
   "reset": "Reset",
   "resetBackup": "Reset backup",

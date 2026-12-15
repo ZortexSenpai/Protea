@@ -1742,6 +1742,12 @@ abstract class AppLocalizations {
   /// **'Members — {count}'**
   String membersWithCount(int count);
 
+  /// No description provided for @mentionEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify everyone in this room'**
+  String get mentionEveryone;
+
   /// No description provided for @mentions.
   ///
   /// In en, this message translates to:
@@ -1753,6 +1759,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Message'**
   String get message;
+
+  /// No description provided for @messageInRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Message in {room}'**
+  String messageInRoom(String room);
 
   /// No description provided for @messageHistory.
   ///
@@ -2269,6 +2281,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reply in thread'**
   String get replyInThread;
+
+  /// No description provided for @replyMention.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify the author'**
+  String get replyMention;
 
   /// No description provided for @requests.
   ///
