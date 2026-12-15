@@ -241,64 +241,66 @@ class _BubbleState extends State<_Bubble> {
 void main() {
   final linux = TargetPlatformVariant.only(TargetPlatform.linux);
 
-  testWidgets('timeline churn under SelectionArea with semantics', variant: linux, (
-    tester,
-  ) async {
-    final handle = tester.ensureSemantics();
-    tester.view.devicePixelRatio = 2.0;
-    tester.view.physicalSize = const Size(2200, 1600);
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'timeline churn under SelectionArea with semantics',
+    variant: linux,
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      tester.view.devicePixelRatio = 2.0;
+      tester.view.physicalSize = const Size(2200, 1600);
+      addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const _Harness());
-    final state = tester.state<_HarnessState>(find.byType(_Harness));
+      await tester.pumpWidget(const _Harness());
+      final state = tester.state<_HarnessState>(find.byType(_Harness));
 
-    // The cursor sits over the timeline area, like a real launch.
-    final mouse = await tester.createGesture(
-      kind: PointerDeviceKind.mouse,
-      pointer: 7,
-    );
-    await mouse.addPointer(location: const Offset(600, 400));
-    addTearDown(mouse.removePointer);
+      // The cursor sits over the timeline area, like a real launch.
+      final mouse = await tester.createGesture(
+        kind: PointerDeviceKind.mouse,
+        pointer: 7,
+      );
+      await mouse.addPointer(location: const Offset(600, 400));
+      addTearDown(mouse.removePointer);
 
-    // Open a room: spinner first, messages land mid-fade like a sync burst.
-    state.show('a', null);
-    await tester.pump(const Duration(milliseconds: 30));
-    state.setMessages([for (var i = 0; i < 40; i++) 'a msg $i']);
-    await tester.pump(const Duration(milliseconds: 30));
-    await mouse.moveTo(const Offset(600, 500));
-    // Backfill grows the list while it settles.
-    state.setMessages([for (var i = 0; i < 80; i++) 'a msg $i']);
-    await tester.pump(const Duration(milliseconds: 30));
-    await mouse.moveTo(const Offset(600, 300));
-    state.setMessages([for (var i = 0; i < 120; i++) 'a msg $i']);
-    await tester.pump(const Duration(milliseconds: 16));
-    await tester.pumpAndSettle();
+      // Open a room: spinner first, messages land mid-fade like a sync burst.
+      state.show('a', null);
+      await tester.pump(const Duration(milliseconds: 30));
+      state.setMessages([for (var i = 0; i < 40; i++) 'a msg $i']);
+      await tester.pump(const Duration(milliseconds: 30));
+      await mouse.moveTo(const Offset(600, 500));
+      // Backfill grows the list while it settles.
+      state.setMessages([for (var i = 0; i < 80; i++) 'a msg $i']);
+      await tester.pump(const Duration(milliseconds: 30));
+      await mouse.moveTo(const Offset(600, 300));
+      state.setMessages([for (var i = 0; i < 120; i++) 'a msg $i']);
+      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pumpAndSettle();
 
-    // Jump to the unread marker like the room page does after load.
-    tester
-        .state<_RoomState>(find.byType(_Room).last)
-        .controller
-        .jumpTo(index: 100);
-    await tester.pump(const Duration(milliseconds: 16));
-    state.setMessages([for (var i = 0; i < 121; i++) 'a msg $i']);
-    await tester.pumpAndSettle();
+      // Jump to the unread marker like the room page does after load.
+      tester
+          .state<_RoomState>(find.byType(_Room).last)
+          .controller
+          .jumpTo(index: 100);
+      await tester.pump(const Duration(milliseconds: 16));
+      state.setMessages([for (var i = 0; i < 121; i++) 'a msg $i']);
+      await tester.pumpAndSettle();
 
-    // Switch rooms mid-life: old SelectionArea fades out while the new
-    // one loads and churns, with the cursor over both.
-    state.show('b', null);
-    await tester.pump(const Duration(milliseconds: 30));
-    await mouse.moveTo(const Offset(600, 450));
-    state.setMessages([for (var i = 0; i < 60; i++) 'b msg $i']);
-    await tester.pump(const Duration(milliseconds: 30));
-    await mouse.moveTo(const Offset(600, 350));
-    state.setMessages([for (var i = 0; i < 90; i++) 'b msg $i']);
-    await tester.pumpAndSettle();
+      // Switch rooms mid-life: old SelectionArea fades out while the new
+      // one loads and churns, with the cursor over both.
+      state.show('b', null);
+      await tester.pump(const Duration(milliseconds: 30));
+      await mouse.moveTo(const Offset(600, 450));
+      state.setMessages([for (var i = 0; i < 60; i++) 'b msg $i']);
+      await tester.pump(const Duration(milliseconds: 30));
+      await mouse.moveTo(const Offset(600, 350));
+      state.setMessages([for (var i = 0; i < 90; i++) 'b msg $i']);
+      await tester.pumpAndSettle();
 
-    // And close the room entirely mid-churn.
-    state.show(null, null);
-    await tester.pump(const Duration(milliseconds: 30));
-    await tester.pumpAndSettle();
+      // And close the room entirely mid-churn.
+      state.show(null, null);
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.pumpAndSettle();
 
-    handle.dispose();
-  });
+      handle.dispose();
+    },
+  );
 }

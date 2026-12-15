@@ -87,7 +87,7 @@ Future<Client> _pumpRoom(WidgetTester tester) async {
                     type: 'm.room.message',
                     content: {'msgtype': 'm.text', 'body': 'hi'},
                     senderId: fakeUserId,
-                    eventId: '\$hi',
+                    eventId: EventId('\$hi'),
                     originServerTs: DateTime.fromMillisecondsSinceEpoch(
                       1700000000000,
                     ),
@@ -109,7 +109,7 @@ Future<Client> _pumpRoom(WidgetTester tester) async {
         settings: settings,
         child: child ?? const SizedBox.shrink(),
       ),
-      home: RoomPage(room: client.getRoomById('!room0:fake')!),
+      home: RoomPage(room: client.getRoomById(RoomId('!room0:fake'))!),
     ),
   );
   await _settle(tester);

@@ -87,7 +87,7 @@ class _MessageSearchDialogState extends State<MessageSearchDialog> {
 
   void _showResult(Event event) {
     final sender = event.senderFromMemoryOrFallback.nickOrDisplayname;
-    final body = event.calcLocalizedBodyFallback(
+    final body = event.calcLocalizedBody(
       const MatrixDefaultLocalizations(),
       hideReply: true,
       plaintextBody: true,
@@ -179,7 +179,7 @@ class _MessageSearchDialogState extends State<MessageSearchDialog> {
                             overflow: TextOverflow.ellipsis,
                           ),
                           subtitle: Text(
-                            event.calcLocalizedBodyFallback(
+                            event.calcLocalizedBody(
                               const MatrixDefaultLocalizations(),
                               hideReply: true,
                               plaintextBody: true,

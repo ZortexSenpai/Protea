@@ -20,7 +20,7 @@ MatrixEvent _state(String type, Map<String, Object?> content, {String? key}) =>
       type: type,
       content: content,
       senderId: fakeUserId,
-      eventId: '\$state${_eventCounter++}',
+      eventId: EventId('\$state${_eventCounter++}'),
       originServerTs: DateTime.fromMillisecondsSinceEpoch(1),
       stateKey: key ?? '',
     );

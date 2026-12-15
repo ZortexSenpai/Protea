@@ -20,9 +20,7 @@ void main() {
   MouseCursor? activeCursor() =>
       RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
 
-  testWidgets('HtmlMessage links show a click cursor on hover', (
-    tester,
-  ) async {
+  testWidgets('HtmlMessage links show a click cursor on hover', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(

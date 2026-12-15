@@ -1,28 +1,18 @@
 // Shared helper: a logged-in matrix Client backed by FakeMatrixApi and an
 // in-memory sqlite database, for widget tests that drive real app pages.
-import 'dart:ffi';
-import 'dart:io';
 
 import 'package:matrix/matrix.dart';
 import 'package:protea/src/widgets/room_banner.dart';
 import 'package:protea/src/widgets/sticker_picker.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:sqlite3/open.dart';
 
 const fakeHomeserver = 'https://fakeserver.notexisting';
-const fakeUserId = '@test:fakeServer.notExisting';
+const fakeUserId = UserId('@test:fakeServer.notExisting');
 
 var _clientCounter = 0;
 
 /// A fresh in-memory Matrix SDK database.
 Future<DatabaseApi> openFakeDatabase() async {
-  // Fedora ships libsqlite3.so.0 without the dev symlink sqlite3 looks for.
-  if (Platform.isLinux) {
-    open.overrideFor(
-      OperatingSystem.linux,
-      () => DynamicLibrary.open('libsqlite3.so.0'),
-    );
-  }
   sqfliteFfiInit();
   return MatrixSdkDatabase.init(
     'test_${_clientCounter++}',
@@ -60,7 +50,7 @@ Future<Client> buildFakeClient({String name = 'Protea'}) async {
     newUserID: fakeUserId,
     newHomeserver: client.homeserver,
     newDeviceName: 'test',
-    newDeviceID: 'TESTDEVICE',
+    newDeviceID: DeviceId('TESTDEVICE'),
   );
   await Future<void>.delayed(const Duration(milliseconds: 10));
   await client.abortSync();

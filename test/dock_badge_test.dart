@@ -70,7 +70,7 @@ void main() {
                   StrippedStateEvent(
                     type: 'm.room.member',
                     content: {'membership': 'invite'},
-                    senderId: '@other:fake',
+                    senderId: UserId('@other:fake'),
                     stateKey: fakeUserId,
                   ),
                 ],

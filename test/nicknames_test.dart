@@ -6,8 +6,8 @@ import 'package:protea/src/nicknames.dart';
 
 import 'fake_client.dart';
 
-const _bob = '@bob:fake';
-const _dmId = '!dm:fake';
+const _bob = UserId('@bob:fake');
+const _dmId = RoomId('!dm:fake');
 
 void main() {
   late Client client;
@@ -38,7 +38,7 @@ void main() {
                     content: {'membership': 'join', 'displayname': name},
                     senderId: userId,
                     stateKey: userId,
-                    eventId: '\$member$userId',
+                    eventId: EventId('\$member$userId'),
                     originServerTs: DateTime.now(),
                   ),
               ],

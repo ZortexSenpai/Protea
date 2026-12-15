@@ -405,7 +405,9 @@ class _RoomPageState extends State<RoomPage> {
     final result = <String, List<User>>{};
     for (final entry in widget.room.receiptState.global.otherUsers.entries) {
       if (entry.key == _client.userID) continue;
-      final user = widget.room.unsafeGetUserFromMemoryOrFallback(entry.key);
+      final user = widget.room.unsafeGetUserFromMemoryOrFallback(
+        UserId(entry.key),
+      );
       result.putIfAbsent(entry.value.eventId, () => []).add(user);
     }
     return result;
@@ -516,7 +518,7 @@ class _RoomPageState extends State<RoomPage> {
           _visibleEventsCache = null;
           if (mounted) setState(() {});
         },
-        eventContextId: eventId,
+        eventContextId: EventId(eventId),
       );
       if (!mounted) {
         contextTimeline.cancelSubscriptions();
@@ -1738,7 +1740,7 @@ class _RoomPageState extends State<RoomPage> {
                     ),
                   ),
                   Text(
-                    replyTo.calcLocalizedBodyFallback(
+                    replyTo.calcLocalizedBody(
                       const MatrixDefaultLocalizations(),
                       hideReply: true,
                       plaintextBody: true,
@@ -3292,7 +3294,7 @@ class _StateEventLabel extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
       child: Text(
-        event.calcLocalizedBodyFallback(const MatrixDefaultLocalizations()),
+        event.calcLocalizedBody(const MatrixDefaultLocalizations()),
         textAlign: TextAlign.center,
         style: Theme.of(context).textTheme.bodySmall,
       ),
@@ -3628,7 +3630,7 @@ class _MessageBubbleState extends State<_MessageBubble> {
     } else if (selected == 'forward') {
       await showForwardDialog(context, displayEvent);
     } else if (selected == 'pin') {
-      final ids = List<String>.from(event.room.pinnedEventIds);
+      final ids = List<EventId>.from(event.room.pinnedEventIds);
       isPinned ? ids.remove(event.eventId) : ids.add(event.eventId);
       try {
         await event.room.setPinnedEvents(ids);
@@ -3642,7 +3644,7 @@ class _MessageBubbleState extends State<_MessageBubble> {
     } else if (selected == 'copy') {
       await Clipboard.setData(
         ClipboardData(
-          text: displayEvent.calcLocalizedBodyFallback(
+          text: displayEvent.calcLocalizedBody(
             const MatrixDefaultLocalizations(),
             hideReply: true,
             plaintextBody: true,
@@ -4151,7 +4153,7 @@ class _MessageBubbleState extends State<_MessageBubble> {
                 displayEvent.rawBody,
           )
         : replaceEmojiShortcodes(
-            displayEvent.calcLocalizedBodyFallback(
+            displayEvent.calcLocalizedBody(
               const MatrixDefaultLocalizations(),
               hideReply: true,
             ),
@@ -5008,14 +5010,14 @@ class _ReplyQuote extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return FutureBuilder<Event?>(
-      future: timeline.getEventById(eventId),
+      future: timeline.getEventById(EventId(eventId)),
       builder: (context, snapshot) {
         final replied = snapshot.data;
         final sender =
             replied?.senderFromMemoryOrFallback.nickOrDisplayname ?? '';
         final snippet = replied == null
             ? context.l10n.loading
-            : replied.calcLocalizedBodyFallback(
+            : replied.calcLocalizedBody(
                 const MatrixDefaultLocalizations(),
                 hideReply: true,
                 plaintextBody: true,
@@ -5332,7 +5334,7 @@ class _ThreadMessage extends StatelessWidget {
                   ],
                 ),
                 Text(
-                  displayEvent.calcLocalizedBodyFallback(
+                  displayEvent.calcLocalizedBody(
                     const MatrixDefaultLocalizations(),
                     hideReply: true,
                     plaintextBody: true,

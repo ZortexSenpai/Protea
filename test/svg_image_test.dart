@@ -53,7 +53,7 @@ class _LocalImageEvent extends Event {
             'size': bytes.length,
           },
         },
-        eventId: '\$$id',
+        eventId: EventId('\$$id'),
         senderId: fakeUserId,
         originServerTs: DateTime.fromMillisecondsSinceEpoch(1700000000000),
         status: EventStatus.synced,
@@ -144,7 +144,7 @@ void main() {
   ) async {
     late final Client client;
     await tester.runAsync(() async => client = await buildFakeClient());
-    final room = Room(id: '!svg:fake', client: client);
+    final room = Room(id: RoomId('!svg:fake'), client: client);
 
     final good = _LocalImageEvent(_bytes(_svg), id: 'good', room: room);
     final broken = _LocalImageEvent(
@@ -234,7 +234,7 @@ void main() {
                       type: 'm.room.message',
                       content: {'msgtype': 'm.text', 'body': 'hi'},
                       senderId: fakeUserId,
-                      eventId: '\$hi',
+                      eventId: EventId('\$hi'),
                       originServerTs: DateTime.fromMillisecondsSinceEpoch(
                         1700000000000,
                       ),
@@ -249,7 +249,7 @@ void main() {
       settings = await AppSettings.load();
     });
 
-    final room = client.getRoomById('!room0:fake')!;
+    final room = client.getRoomById(RoomId('!room0:fake'))!;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,

@@ -4,8 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:protea/src/smooth_scroll.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
-Widget _wrap({required bool enabled, required Widget child}) =>
-    MaterialApp(home: SmoothScrolling(enabled: enabled, child: child));
+Widget _wrap({required bool enabled, required Widget child}) => MaterialApp(
+  home: SmoothScrolling(enabled: enabled, child: child),
+);
 
 ListView _list(ScrollController controller) => ListView.builder(
   controller: controller,
@@ -84,10 +85,7 @@ void main() {
             rebuild = setState;
             return Align(
               alignment: Alignment.topLeft,
-              child: SizedBox(
-                height: viewportHeight,
-                child: _list(controller),
-              ),
+              child: SizedBox(height: viewportHeight, child: _list(controller)),
             );
           },
         ),

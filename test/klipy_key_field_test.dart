@@ -35,7 +35,9 @@ void main() {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump(const Duration(milliseconds: 50));
     }
-    final l10n = AppLocalizations.of(tester.element(find.byType(SettingsDialog)));
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(SettingsDialog)),
+    );
 
     await tester.tap(find.text(l10n.integrations));
     await tester.pumpAndSettle();

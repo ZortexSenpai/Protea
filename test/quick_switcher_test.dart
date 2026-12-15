@@ -107,7 +107,7 @@ void main() {
         type: 'm.room.message',
         content: {'msgtype': 'm.text', 'body': body},
         senderId: fakeUserId,
-        eventId: eventId,
+        eventId: EventId(eventId),
         originServerTs: DateTime.fromMillisecondsSinceEpoch(ts += 1000),
       );
       await client.handleSync(
@@ -123,7 +123,7 @@ void main() {
                         type: 'm.room.name',
                         content: {'name': '$name chat'},
                         senderId: fakeUserId,
-                        eventId: '\$name$i',
+                        eventId: EventId('\$name$i'),
                         originServerTs: DateTime.fromMillisecondsSinceEpoch(ts),
                         stateKey: '',
                       ),
@@ -136,7 +136,7 @@ void main() {
                       type: 'm.room.member',
                       content: {'membership': 'join', 'displayname': 'Test'},
                       senderId: fakeUserId,
-                      eventId: '\$member$i',
+                      eventId: EventId('\$member$i'),
                       originServerTs: DateTime.fromMillisecondsSinceEpoch(ts),
                       stateKey: fakeUserId,
                     ),

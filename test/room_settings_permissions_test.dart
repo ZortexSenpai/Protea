@@ -34,15 +34,15 @@ void main() {
                     type: 'm.room.member',
                     content: {'membership': 'join', 'displayname': 'Me'},
                     senderId: fakeUserId,
-                    eventId: '\$me',
+                    eventId: EventId('\$me'),
                     originServerTs: DateTime.fromMillisecondsSinceEpoch(1),
                     stateKey: fakeUserId,
                   ),
                   MatrixEvent(
                     type: 'm.room.member',
                     content: {'membership': 'join', 'displayname': 'Mod'},
-                    senderId: '@mod:fake',
-                    eventId: '\$mod',
+                    senderId: UserId('@mod:fake'),
+                    eventId: EventId('\$mod'),
                     originServerTs: DateTime.fromMillisecondsSinceEpoch(2),
                     stateKey: '@mod:fake',
                   ),
@@ -56,7 +56,7 @@ void main() {
                       'events': {'com.example.custom_event': 75},
                     },
                     senderId: fakeUserId,
-                    eventId: '\$power',
+                    eventId: EventId('\$power'),
                     originServerTs: DateTime.fromMillisecondsSinceEpoch(3),
                     stateKey: '',
                   ),
@@ -68,7 +68,7 @@ void main() {
       );
     });
 
-    final room = client.getRoomById('!room0:fake')!;
+    final room = client.getRoomById(RoomId('!room0:fake'))!;
     // Hydrate the partial room's state from the database, like opening the
     // room in the app does.
     await tester.runAsync(room.postLoad);

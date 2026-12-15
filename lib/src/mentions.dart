@@ -608,7 +608,7 @@ String matrixToUrl(String identifier, {List<String> via = const []}) {
 /// A joined room for a room link's alias or ID, if there is one.
 Room? joinedRoomFor(Client client, String roomIdOrAlias) {
   if (!roomIdOrAlias.startsWith('#')) {
-    final room = client.getRoomById(roomIdOrAlias);
+    final room = client.getRoomById(RoomId(roomIdOrAlias));
     return room?.membership == Membership.join ? room : null;
   }
   for (final room in client.rooms) {

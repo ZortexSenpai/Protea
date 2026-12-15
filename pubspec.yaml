@@ -36,21 +36,19 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^2.0.0
-  matrix: ^8.1.0
+  matrix: ^20.0.0
   # Used directly to wrap the Matrix SDK's HTTP client for error logging.
   http: ^1.6.0
   path_provider: ^2.1.6
   path: ^1.9.1
   intl: ^0.20.2
-  sqlite3: ^2.9.4
-  sqlite3_flutter_libs: ">=0.5.0 <0.6.0"
   sqflite: ^2.4.3
-  sqflite_common_ffi: ^2.3.0
+  sqflite_common_ffi: ^2.4.8
   url_launcher: ^6.3.2
   file_selector: ^1.0.3
   app_links: ^7.2.1
   shared_preferences: ^2.5.5
-  flutter_vodozemac: ^0.6.0
+  flutter_vodozemac: ^0.10.0
   flutter_html: ^3.0.0
   # Parses the post HTML in X/Bluesky oEmbed answers (site link previews);
   # already in the graph through flutter_html.

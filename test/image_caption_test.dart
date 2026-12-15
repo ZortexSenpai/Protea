@@ -33,7 +33,7 @@ MatrixEvent _imageEvent({
     'info': {'mimetype': 'image/png', 'w': 100, 'h': 100, 'size': 1234},
   },
   senderId: fakeUserId,
-  eventId: eventId,
+  eventId: EventId(eventId),
   originServerTs: DateTime.fromMillisecondsSinceEpoch(1700000000000 + tsOffset),
 );
 
@@ -85,7 +85,7 @@ void main() {
       settings = await AppSettings.load();
     });
 
-    final room = client.getRoomById('!room0:fake')!;
+    final room = client.getRoomById(RoomId('!room0:fake'))!;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -144,7 +144,7 @@ void main() {
                       type: 'm.room.message',
                       content: {'msgtype': 'm.text', 'body': 'hi'},
                       senderId: fakeUserId,
-                      eventId: '\$hi',
+                      eventId: EventId('\$hi'),
                       originServerTs: DateTime.fromMillisecondsSinceEpoch(
                         1700000000000,
                       ),
@@ -159,7 +159,7 @@ void main() {
       settings = await AppSettings.load();
     });
 
-    final room = client.getRoomById('!room0:fake')!;
+    final room = client.getRoomById(RoomId('!room0:fake'))!;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,

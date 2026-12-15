@@ -19,7 +19,7 @@ MatrixEvent _message(String body, String eventId, int ts) => MatrixEvent(
   type: 'm.room.message',
   content: {'msgtype': 'm.text', 'body': body},
   senderId: fakeUserId,
-  eventId: eventId,
+  eventId: EventId(eventId),
   originServerTs: DateTime.fromMillisecondsSinceEpoch(ts),
 );
 
@@ -38,8 +38,8 @@ MatrixEvent _reaction(
     },
     'shortcode': ?shortcode,
   },
-  senderId: '@reader:fake',
-  eventId: eventId,
+  senderId: UserId('@reader:fake'),
+  eventId: EventId(eventId),
   originServerTs: DateTime.fromMillisecondsSinceEpoch(ts),
 );
 
@@ -78,7 +78,7 @@ void main() {
       settings = await AppSettings.load();
     });
 
-    final room = client.getRoomById('!room0:fake')!;
+    final room = client.getRoomById(RoomId('!room0:fake'))!;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,

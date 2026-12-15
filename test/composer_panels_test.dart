@@ -37,7 +37,7 @@ void main() {
                       type: 'm.room.message',
                       content: {'msgtype': 'm.text', 'body': 'hi'},
                       senderId: fakeUserId,
-                      eventId: '\$hi',
+                      eventId: EventId('\$hi'),
                       originServerTs: DateTime.fromMillisecondsSinceEpoch(
                         1700000000000,
                       ),
@@ -52,7 +52,7 @@ void main() {
       settings = await AppSettings.load();
     });
 
-    final room = client.getRoomById('!room0:fake')!;
+    final room = client.getRoomById(RoomId('!room0:fake'))!;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,

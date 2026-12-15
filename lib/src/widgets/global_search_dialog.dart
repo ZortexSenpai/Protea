@@ -137,7 +137,7 @@ class _GlobalSearchDialogState extends State<GlobalSearchDialog> {
   }
 
   void _openResult(MatrixEvent event) {
-    final room = widget.client.getRoomById(event.roomId ?? '');
+    final room = widget.client.getRoomById(RoomId(event.roomId ?? ''));
     if (room == null) return;
     final navigator = Navigator.of(context);
     navigator.pop();
@@ -149,7 +149,7 @@ class _GlobalSearchDialogState extends State<GlobalSearchDialog> {
   }
 
   Widget _buildResultTile(BuildContext context, MatrixEvent event) {
-    final room = widget.client.getRoomById(event.roomId ?? '');
+    final room = widget.client.getRoomById(RoomId(event.roomId ?? ''));
     final senderName = room != null
         ? room
               .unsafeGetUserFromMemoryOrFallback(event.senderId)

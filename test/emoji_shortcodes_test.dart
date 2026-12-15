@@ -63,8 +63,8 @@ void main() {
                     MatrixEvent(
                       type: 'm.room.message',
                       content: {'msgtype': 'm.text', 'body': 'wow :eyes:'},
-                      senderId: '@other:fake',
-                      eventId: '\$shortcode',
+                      senderId: UserId('@other:fake'),
+                      eventId: EventId('\$shortcode'),
                       originServerTs: DateTime.fromMillisecondsSinceEpoch(
                         1700000000000,
                       ),
@@ -79,7 +79,7 @@ void main() {
       settings = await AppSettings.load();
     });
 
-    final room = client.getRoomById('!room0:fake')!;
+    final room = client.getRoomById(RoomId('!room0:fake'))!;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -97,10 +97,7 @@ void main() {
     }
 
     expect(find.textContaining('wow 👀', findRichText: true), findsOneWidget);
-    expect(
-      find.textContaining(':eyes:', findRichText: true),
-      findsNothing,
-    );
+    expect(find.textContaining(':eyes:', findRichText: true), findsNothing);
 
     // Typing an unclosed shortcode fragment offers suggestions; tapping
     // one inserts the emoji in place of the fragment.

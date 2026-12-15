@@ -81,7 +81,7 @@ class _InviteDialogState extends State<InviteDialog> {
   Future<void> _invite(String userId) async {
     setState(() => _busy = true);
     try {
-      await widget.room.invite(userId);
+      await widget.room.invite(UserId(userId));
       if (mounted) {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
@@ -913,7 +913,9 @@ class _AccessSectionState extends State<_AccessSection> {
       label: '#alias',
     );
     if (localpart == null || localpart.isEmpty || !mounted) return;
-    final alias = '#${localpart.replaceAll('#', '').split(':').first}:$server';
+    final alias = RoomAlias(
+      '#${localpart.replaceAll('#', '').split(':').first}:$server',
+    );
     await _run(() async {
       await room.client.setRoomAlias(alias, room.id);
       await room.setCanonicalAlias(alias);

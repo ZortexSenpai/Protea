@@ -111,7 +111,13 @@ void main() {
     // First presence sighting: nothing to compare against, so nothing is
     // dropped and the cached profile still stands.
     client.onPresenceChanged.add(
-      CachedPresence(PresenceType.online, 0, 'old status', true, userId),
+      CachedPresence(
+        PresenceType.online,
+        0,
+        'old status',
+        true,
+        UserId(userId),
+      ),
     );
     await Future<void>.delayed(Duration.zero);
     _serveStatus(userId, 'new status');
@@ -120,7 +126,13 @@ void main() {
     // The user edits their status: Protea writes it to both the presence and
     // the profile field, so the presence update is the hint to refetch.
     client.onPresenceChanged.add(
-      CachedPresence(PresenceType.online, 0, 'new status', true, userId),
+      CachedPresence(
+        PresenceType.online,
+        0,
+        'new status',
+        true,
+        UserId(userId),
+      ),
     );
     await Future<void>.delayed(Duration.zero);
     expect(await fetchUserStatus(client, userId), 'new status');
@@ -143,7 +155,7 @@ void main() {
           lastActiveAgo,
           'old status',
           true,
-          userId,
+          UserId(userId),
         ),
       );
     }

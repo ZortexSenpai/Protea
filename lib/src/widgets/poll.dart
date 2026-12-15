@@ -265,7 +265,7 @@ class PollBubble extends StatelessWidget {
       if (answerId == null) continue;
       counts[answerId] = (counts[answerId] ?? 0) + 1;
       (votersByAnswer[answerId] ??= []).add(
-        event.room.unsafeGetUserFromMemoryOrFallback(entry.key),
+        event.room.unsafeGetUserFromMemoryOrFallback(UserId(entry.key)),
       );
       if (entry.key == ownUserId) ownVote = answerId;
     }

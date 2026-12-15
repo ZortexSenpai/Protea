@@ -114,10 +114,13 @@ class _NewChatDialogState extends State<NewChatDialog> {
   }
 
   Future<void> _startDm(String userId) => _open(
-    () => widget.client.startDirectChat(userId, enableEncryption: _encrypted),
+    () => widget.client.startDirectChat(
+      UserId(userId),
+      enableEncryption: _encrypted,
+    ),
   );
 
-  Future<void> _open(Future<String> Function() create) async {
+  Future<void> _open(Future<RoomId> Function() create) async {
     _debounce?.cancel();
     setState(() => _busy = true);
     try {
