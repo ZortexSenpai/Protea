@@ -93,9 +93,7 @@ void main() {
     // Show a list-item tooltip, then rebuild the list under it.
     state.update(() => state.showBar = true);
     await tester.pumpAndSettle();
-    await mouse.moveTo(
-      tester.getCenter(find.byIcon(Icons.info_outline).first),
-    );
+    await mouse.moveTo(tester.getCenter(find.byIcon(Icons.info_outline).first));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(seconds: 2));
     state.update(() => state.items = 5);
@@ -105,9 +103,7 @@ void main() {
     // Tooltip up while the whole pane cross-fades away (PaneSwitcher).
     state.update(() => state.items = 20);
     await tester.pumpAndSettle();
-    await mouse.moveTo(
-      tester.getCenter(find.byIcon(Icons.info_outline).first),
-    );
+    await mouse.moveTo(tester.getCenter(find.byIcon(Icons.info_outline).first));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(seconds: 2));
     state.update(() => state.pane = 1);

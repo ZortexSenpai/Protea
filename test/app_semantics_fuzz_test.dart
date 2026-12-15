@@ -37,7 +37,7 @@ JoinedRoomUpdate _roomUpdate(
         type: 'm.room.name',
         content: {'name': name},
         senderId: _userId,
-        eventId: '\$name${_eventCounter++}',
+        eventId: EventId('\$name${_eventCounter++}'),
         originServerTs: DateTime.fromMillisecondsSinceEpoch(1500000000000),
         stateKey: '',
       ),
@@ -48,7 +48,7 @@ JoinedRoomUpdate _roomUpdate(
         senderId: _userId,
         // Predictable id (derived from the body) so redactions and edits
         // can target messages: eventIdFor('a msg 3').
-        eventId: eventIdFor(body),
+        eventId: EventId(eventIdFor(body)),
         originServerTs: DateTime.fromMillisecondsSinceEpoch(
           1700000000000 + (_eventCounter++) * 1000,
         ),
@@ -57,9 +57,9 @@ JoinedRoomUpdate _roomUpdate(
       MatrixEvent(
         type: 'm.room.redaction',
         content: {'redacts': target},
-        redacts: target,
+        redacts: EventId(target),
         senderId: _userId,
-        eventId: '\$redact${_eventCounter++}',
+        eventId: EventId('\$redact${_eventCounter++}'),
         originServerTs: DateTime.fromMillisecondsSinceEpoch(
           1700000000000 + _eventCounter * 1000,
         ),
@@ -74,7 +74,7 @@ JoinedRoomUpdate _roomUpdate(
           'm.relates_to': {'rel_type': 'm.replace', 'event_id': entry.key},
         },
         senderId: _userId,
-        eventId: '\$edit${_eventCounter++}',
+        eventId: EventId('\$edit${_eventCounter++}'),
         originServerTs: DateTime.fromMillisecondsSinceEpoch(
           1700000000000 + _eventCounter * 1000,
         ),
@@ -92,7 +92,7 @@ JoinedRoomUpdate _roomUpdate(
           type: 'm.room.member',
           content: {'membership': 'join', 'displayname': 'Test'},
           senderId: _userId,
-          eventId: '\$member${_eventCounter++}',
+          eventId: EventId('\$member${_eventCounter++}'),
           originServerTs: DateTime.fromMillisecondsSinceEpoch(1500000000000),
           stateKey: _userId,
         ),
@@ -343,7 +343,7 @@ void main() {
       find.byType(Navigator).first,
     );
     final pushedRooms = [
-      for (var r = 0; r < 3; r++) client.getRoomById('!room$r:fake')!,
+      for (var r = 0; r < 3; r++) client.getRoomById(RoomId('!room$r:fake'))!,
     ];
     navigator.push(
       MaterialPageRoute<void>(builder: (_) => RoomPage(room: pushedRooms[0])),

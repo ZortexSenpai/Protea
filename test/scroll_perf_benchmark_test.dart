@@ -28,7 +28,7 @@ MatrixEvent _message(String body, {bool html = false}) => MatrixEvent(
     },
   },
   senderId: fakeUserId,
-  eventId: '\$msg${_counter++}',
+  eventId: EventId('\$msg${_counter++}'),
   originServerTs: DateTime.fromMillisecondsSinceEpoch(
     1700000000000 + (_counter) * 60000,
   ),
@@ -50,7 +50,7 @@ JoinedRoomUpdate _update(List<MatrixEvent> events) => JoinedRoomUpdate(
       type: 'm.room.member',
       content: {'membership': 'join', 'displayname': 'Test'},
       senderId: fakeUserId,
-      eventId: '\$member${_counter++}',
+      eventId: EventId('\$member${_counter++}'),
       originServerTs: DateTime.fromMillisecondsSinceEpoch(1500000000000),
       stateKey: fakeUserId,
     ),
@@ -77,7 +77,7 @@ void main() {
       await tester.runAsync(() => client.dispose(closeDatabase: true));
     });
 
-    final room = client.getRoomById('!room0:fake')!;
+    final room = client.getRoomById(RoomId('!room0:fake'))!;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -191,7 +191,7 @@ void main() {
       await tester.runAsync(() => client.dispose(closeDatabase: true));
     });
 
-    final room = client.getRoomById('!room0:fake')!;
+    final room = client.getRoomById(RoomId('!room0:fake'))!;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -252,9 +252,7 @@ void main() {
                 content: {
                   '\$msg1': {
                     'm.read': {
-                      '@reader$i:fake': {
-                        'ts': 1700000000000 + i,
-                      },
+                      '@reader$i:fake': {'ts': 1700000000000 + i},
                     },
                   },
                 },

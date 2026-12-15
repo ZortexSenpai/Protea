@@ -50,7 +50,9 @@ class _PresenceBuilderState extends State<PresenceBuilder> {
 
   Future<void> _fetch() async {
     try {
-      final presence = await widget.client.fetchCurrentPresence(widget.userId);
+      final presence = await widget.client.fetchCurrentPresence(
+        UserId(widget.userId),
+      );
       if (mounted) setState(() => _presence ??= presence);
     } catch (_) {}
   }

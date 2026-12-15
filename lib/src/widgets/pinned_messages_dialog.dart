@@ -58,7 +58,7 @@ class _PinnedMessagesDialogState extends State<PinnedMessagesDialog> {
   Future<void> _unpin(Event event) async {
     setState(() => _busy = true);
     try {
-      final ids = List<String>.from(widget.room.pinnedEventIds)
+      final ids = List<EventId>.from(widget.room.pinnedEventIds)
         ..remove(event.eventId);
       await widget.room.setPinnedEvents(ids);
       if (mounted) {
@@ -161,7 +161,7 @@ class _PinnedMessagesDialogState extends State<PinnedMessagesDialog> {
       );
     }
     return Text(
-      event.calcLocalizedBodyFallback(
+      event.calcLocalizedBody(
         const MatrixDefaultLocalizations(),
         hideReply: true,
         plaintextBody: true,

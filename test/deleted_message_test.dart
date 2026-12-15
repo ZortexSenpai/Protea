@@ -30,7 +30,7 @@ void main() {
                       type: 'm.room.message',
                       content: {'msgtype': 'm.text', 'body': 'doomed'},
                       senderId: fakeUserId,
-                      eventId: '\$doomed',
+                      eventId: EventId('\$doomed'),
                       originServerTs: DateTime.fromMillisecondsSinceEpoch(
                         1700000000000,
                       ),
@@ -39,7 +39,7 @@ void main() {
                       type: 'm.room.message',
                       content: {'msgtype': 'm.text', 'body': 'kept'},
                       senderId: fakeUserId,
-                      eventId: '\$kept',
+                      eventId: EventId('\$kept'),
                       originServerTs: DateTime.fromMillisecondsSinceEpoch(
                         1700000060000,
                       ),
@@ -47,9 +47,9 @@ void main() {
                     MatrixEvent(
                       type: 'm.room.redaction',
                       content: {'redacts': '\$doomed'},
-                      redacts: '\$doomed',
+                      redacts: EventId('\$doomed'),
                       senderId: fakeUserId,
-                      eventId: '\$redact',
+                      eventId: EventId('\$redact'),
                       originServerTs: DateTime.fromMillisecondsSinceEpoch(
                         1700000120000,
                       ),
@@ -64,7 +64,7 @@ void main() {
       settings = await AppSettings.load();
     });
 
-    final room = client.getRoomById('!room0:fake')!;
+    final room = client.getRoomById(RoomId('!room0:fake'))!;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,

@@ -346,8 +346,8 @@ Future<String?> sendComposerContent(
   ComposerContent content, {
   Event? replyTo,
   bool pingReplySender = true,
-  String? threadRootEventId,
-  String? threadLastEventId,
+  EventId? threadRootEventId,
+  EventId? threadLastEventId,
 }) async {
   final text = content.text;
   var message = content;

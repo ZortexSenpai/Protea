@@ -80,8 +80,8 @@ void main() {
                     MatrixEvent(
                       type: 'm.room.message',
                       content: {'msgtype': 'm.text', 'body': 'ping'},
-                      senderId: '@other:fake',
-                      eventId: '\$ping',
+                      senderId: UserId('@other:fake'),
+                      eventId: EventId('\$ping'),
                       originServerTs: DateTime.fromMillisecondsSinceEpoch(
                         1700000000000,
                       ),
@@ -93,8 +93,8 @@ void main() {
           ),
         ),
       );
-      final room = client.getRoomById('!room0:fake')!;
-      final event = await room.getEventById('\$ping');
+      final room = client.getRoomById(RoomId('!room0:fake'))!;
+      final event = await room.getEventById(EventId('\$ping'));
       client.onNotification.add(event!);
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
@@ -126,8 +126,8 @@ void main() {
     plugin.shown.clear();
     plugin.cancelled.clear();
     await tester.runAsync(() async {
-      final room = client.getRoomById('!room0:fake')!;
-      final event = await room.getEventById('\$ping');
+      final room = client.getRoomById(RoomId('!room0:fake'))!;
+      final event = await room.getEventById(EventId('\$ping'));
       client.onNotification.add(event!);
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });

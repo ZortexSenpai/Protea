@@ -97,7 +97,7 @@ Future<Client> buildMatrixClient({
     dbFactory = sqflite.databaseFactory;
   } else {
     // Windows, macOS and Linux use the FFI implementation backed by the
-    // sqlite3 library bundled through sqlite3_flutter_libs.
+    // SQLite library the sqlite3 package bundles through its build hook.
     sqfliteFfiInit();
     dbFactory = databaseFactoryFfi;
   }

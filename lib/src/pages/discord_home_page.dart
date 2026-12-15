@@ -38,7 +38,7 @@ import 'settings_page.dart';
 /// A space child's fields relevant for ordering (the SDK's SpaceChild type
 /// is not exported).
 typedef _ChildEntry = ({
-  String roomId,
+  RoomId roomId,
   String order,
   List<String> via,
   bool? suggested,
@@ -52,7 +52,7 @@ List<_ChildEntry> _sortedSpaceChildren(Room space) {
     for (final child in space.spaceChildren)
       if (child.roomId != null)
         (
-          roomId: child.roomId!,
+          roomId: RoomId(child.roomId!),
           order: child.order,
           via: child.via,
           suggested: child.suggested,
@@ -137,12 +137,12 @@ class _DiscordHomePageState extends State<DiscordHomePage> {
           )
           .toList();
     }
-    final space = _client.getRoomById(spaceId);
+    final space = _client.getRoomById(RoomId(spaceId));
     if (space == null) return [];
     return space.spaceChildren
         .map((child) => child.roomId)
         .nonNulls
-        .map(_client.getRoomById)
+        .map((id) => _client.getRoomById(RoomId(id)))
         .nonNulls
         .where((room) => !room.isSpace)
         .toList();
@@ -211,18 +211,18 @@ class _DiscordHomePageState extends State<DiscordHomePage> {
   /// the space itself or of one of its sub-space categories, or for Home
   /// (null) a room outside every space.
   bool _isChannelIn(String? spaceId, String roomId) {
-    final room = _client.getRoomById(roomId);
+    final room = _client.getRoomById(RoomId(roomId));
     if (room == null || room.isSpace || room.membership != Membership.join) {
       return false;
     }
     if (spaceId == null) return !_roomIdsInSpaces.contains(roomId);
-    final space = _client.getRoomById(spaceId);
+    final space = _client.getRoomById(RoomId(spaceId));
     if (space == null) return false;
     for (final child in space.spaceChildren) {
       if (child.roomId == roomId) return true;
       final category = child.roomId == null
           ? null
-          : _client.getRoomById(child.roomId!);
+          : _client.getRoomById(RoomId(child.roomId!));
       if (category != null &&
           category.isSpace &&
           category.spaceChildren.any((child) => child.roomId == roomId)) {
@@ -306,7 +306,7 @@ class _DiscordHomePageState extends State<DiscordHomePage> {
     ];
     var insertAt = beforeSpaceId == null
         ? ids.length
-        : ids.indexOf(beforeSpaceId);
+        : ids.indexOf(RoomId(beforeSpaceId));
     if (insertAt < 0) insertAt = ids.length;
     ids.insert(insertAt, dragged.id);
     setState(() {});
@@ -398,7 +398,7 @@ class _DiscordHomePageState extends State<DiscordHomePage> {
         final liquid = widget.layout == AppLayout.liquid;
         final selectedRoom = _selectedRoomId == null
             ? null
-            : _client.getRoomById(_selectedRoomId!);
+            : _client.getRoomById(RoomId(_selectedRoomId!));
 
         final rail = _SpaceRail(
           client: _client,
@@ -410,7 +410,7 @@ class _DiscordHomePageState extends State<DiscordHomePage> {
         );
         final selectedSpace = _selectedSpaceId == null
             ? null
-            : _client.getRoomById(_selectedSpaceId!);
+            : _client.getRoomById(RoomId(_selectedSpaceId!));
         final channels = _ChannelColumn(
           client: _client,
           liquid: liquid,
@@ -772,7 +772,9 @@ class _SpaceRail extends StatelessWidget {
                           unread: space.spaceChildren.any((child) {
                             final room = child.roomId == null
                                 ? null
-                                : space.client.getRoomById(child.roomId!);
+                                : space.client.getRoomById(
+                                    RoomId(child.roomId!),
+                                  );
                             return room?.isUnreadOrInvited ?? false;
                           }),
                           onTap: () => onSelect(space.id),
@@ -1291,7 +1293,7 @@ class _ChannelColumn extends StatelessWidget {
       if (toGroupId == null) {
         var at = beforeRoomId == null
             ? ungroupedIds.length
-            : ungroupedIds.indexOf(beforeRoomId);
+            : ungroupedIds.indexOf(RoomId(beforeRoomId));
         if (at < 0) at = ungroupedIds.length;
         ungroupedIds.insert(at, drag.room.id);
       } else {
@@ -1368,7 +1370,7 @@ class _ChannelColumn extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (final id in group.roomIds)
-                  if (client.getRoomById(id) case final Room room)
+                  if (client.getRoomById(RoomId(id)) case final Room room)
                     if (room.membership != Membership.leave &&
                         room.membership != Membership.ban)
                       draggable(room, groupId: group.id),

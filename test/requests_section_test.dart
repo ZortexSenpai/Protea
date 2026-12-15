@@ -23,7 +23,7 @@ StrippedStateEvent _state(
 }) => StrippedStateEvent(
   type: type,
   content: content,
-  senderId: sender,
+  senderId: UserId(sender),
   stateKey: stateKey,
 );
 
@@ -54,7 +54,7 @@ SyncUpdate _joined(String roomId, {List<MatrixEvent> state = const []}) =>
                 type: 'm.room.member',
                 content: {'membership': 'join'},
                 senderId: fakeUserId,
-                eventId: '\$join-$roomId',
+                eventId: EventId('\$join-$roomId'),
                 originServerTs: DateTime.fromMillisecondsSinceEpoch(1),
                 stateKey: fakeUserId,
               ),
@@ -103,7 +103,7 @@ void main() {
       // The SDK skips sync's knock section, so seed a knocked room directly.
       client.rooms.add(
         Room(
-          id: '!knock:fake',
+          id: RoomId('!knock:fake'),
           membership: Membership.knock,
           client: client,
         )..setState(
@@ -207,8 +207,8 @@ void main() {
             MatrixEvent(
               type: 'm.room.create',
               content: {'type': 'm.space'},
-              senderId: '@bob:fake',
-              eventId: '\$create-space',
+              senderId: UserId('@bob:fake'),
+              eventId: EventId('\$create-space'),
               originServerTs: DateTime.fromMillisecondsSinceEpoch(1),
               stateKey: '',
             ),

@@ -13,9 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'fake_client.dart';
 
 void main() {
-  testWidgets('video messages render an inline player preview', (
-    tester,
-  ) async {
+  testWidgets('video messages render an inline player preview', (tester) async {
     SharedPreferences.setMockInitialValues({});
     late final Client client;
     late final AppSettings settings;
@@ -44,7 +42,7 @@ void main() {
                         },
                       },
                       senderId: fakeUserId,
-                      eventId: '\$video',
+                      eventId: EventId('\$video'),
                       originServerTs: DateTime.fromMillisecondsSinceEpoch(
                         1700000000000,
                       ),
@@ -59,7 +57,7 @@ void main() {
       settings = await AppSettings.load();
     });
 
-    final room = client.getRoomById('!room0:fake')!;
+    final room = client.getRoomById(RoomId('!room0:fake'))!;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,

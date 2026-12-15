@@ -19,9 +19,9 @@ void main() {
     await tester.runAsync(() async {
       client = await buildFakeClient();
       FakeMatrixApi
-              .currentApi!
-              .api['GET']!['/client/v3/profile/%40user1%3Afake'] =
-          (dynamic req) => {
+          .currentApi!
+          .api['GET']!['/client/v3/profile/%40user1%3Afake'] = (dynamic req) =>
+          {
             'displayname': 'One',
             'chat.commet.profile_banner': 'mxc://fake/banner1',
           };

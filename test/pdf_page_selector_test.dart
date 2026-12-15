@@ -52,7 +52,12 @@ void main() {
 
   testWidgets('typing a page and submitting jumps there', (tester) async {
     final selected = <int>[];
-    await pumpSelector(tester, pageCount: 24, pageNumber: 1, selected: selected);
+    await pumpSelector(
+      tester,
+      pageCount: 24,
+      pageNumber: 1,
+      selected: selected,
+    );
 
     await tester.enterText(find.byType(TextField), '13');
     await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -65,7 +70,12 @@ void main() {
     tester,
   ) async {
     final selected = <int>[];
-    await pumpSelector(tester, pageCount: 24, pageNumber: 5, selected: selected);
+    await pumpSelector(
+      tester,
+      pageCount: 24,
+      pageNumber: 5,
+      selected: selected,
+    );
 
     // Past the end clamps to the last page.
     await tester.enterText(find.byType(TextField), '900');
@@ -93,17 +103,32 @@ void main() {
     tester,
   ) async {
     final selected = <int>[];
-    await pumpSelector(tester, pageCount: 24, pageNumber: 1, selected: selected);
+    await pumpSelector(
+      tester,
+      pageCount: 24,
+      pageNumber: 1,
+      selected: selected,
+    );
 
     // The viewer reporting a new page rewrites the field...
-    await pumpSelector(tester, pageCount: 24, pageNumber: 9, selected: selected);
+    await pumpSelector(
+      tester,
+      pageCount: 24,
+      pageNumber: 9,
+      selected: selected,
+    );
     expect(fieldOf(tester).text, '9');
 
     // ...but not out from under a half-typed number.
     await tester.tap(find.byType(TextField));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '2');
-    await pumpSelector(tester, pageCount: 24, pageNumber: 10, selected: selected);
+    await pumpSelector(
+      tester,
+      pageCount: 24,
+      pageNumber: 10,
+      selected: selected,
+    );
     expect(fieldOf(tester).text, '2');
   });
 

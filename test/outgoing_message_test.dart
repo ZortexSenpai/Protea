@@ -18,7 +18,7 @@ void main() {
 
   setUpAll(() async {
     client = await buildFakeClient();
-    room = Room(id: '!room:example.org', client: client);
+    room = Room(id: RoomId('!room:example.org'), client: client);
   });
 
   tearDownAll(() => client.dispose(closeDatabase: true));

@@ -12,7 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_client.dart';
 
-const _peer = '@peer:fake';
+const _peer = UserId('@peer:fake');
 
 void main() {
   testWidgets('member list prefers the profile status over presence', (
@@ -57,7 +57,7 @@ void main() {
                     type: 'm.room.member',
                     content: {'membership': 'join', 'displayname': 'Me'},
                     senderId: fakeUserId,
-                    eventId: '\$me',
+                    eventId: EventId('\$me'),
                     originServerTs: DateTime.fromMillisecondsSinceEpoch(1),
                     stateKey: fakeUserId,
                   ),
@@ -65,7 +65,7 @@ void main() {
                     type: 'm.room.member',
                     content: {'membership': 'join', 'displayname': 'Peer'},
                     senderId: _peer,
-                    eventId: '\$peer',
+                    eventId: EventId('\$peer'),
                     originServerTs: DateTime.fromMillisecondsSinceEpoch(2),
                     stateKey: _peer,
                   ),
@@ -79,7 +79,7 @@ void main() {
       await settings.setShowMemberList(true);
     });
 
-    final room = client.getRoomById('!room0:fake')!;
+    final room = client.getRoomById(RoomId('!room0:fake'))!;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,

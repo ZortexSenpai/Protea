@@ -48,6 +48,15 @@ class NotificationService with WidgetsBindingObserver {
     EventTypes.RoomMember,
   };
 
+  /// Message types whose body reads as text after a "Sender: " prefix
+  /// (the set the SDK's dropped Event.textOnlyMessageTypes held).
+  static const _textOnlyMessageTypes = {
+    MessageTypes.Text,
+    MessageTypes.Notice,
+    MessageTypes.Emote,
+    MessageTypes.None,
+  };
+
   /// Per-platform plugin setup. Every desktop platform the app targets has
   /// to appear here: the plugin throws when the running platform's settings
   /// are missing, and that leaves the whole service dead rather than
@@ -140,7 +149,7 @@ class NotificationService with WidgetsBindingObserver {
     if (joins == null) return;
     for (final roomId in joins.keys) {
       if (!_shownByRoom.containsKey('${client.clientName}|$roomId')) continue;
-      final room = client.getRoomById(roomId);
+      final room = client.getRoomById(RoomId(roomId));
       if (room != null && room.notificationCount == 0) {
         unawaited(_clearRoom(client, roomId));
       }
@@ -184,7 +193,7 @@ class NotificationService with WidgetsBindingObserver {
     final separator = payload.indexOf('|');
     if (separator == -1) return;
     final clientName = payload.substring(0, separator);
-    final roomId = payload.substring(separator + 1);
+    final roomId = RoomId(payload.substring(separator + 1));
     for (final client in manager.clients) {
       if (client.clientName != clientName) continue;
       final room = client.getRoomById(roomId);
@@ -215,7 +224,7 @@ class NotificationService with WidgetsBindingObserver {
     if (!_notifiableTypes.contains(event.type)) return;
     final room = event.room;
     var body = replaceEmojiShortcodes(
-      event.calcLocalizedBodyFallback(
+      event.calcLocalizedBody(
         const MatrixDefaultLocalizations(),
         hideReply: true,
         plaintextBody: true,
@@ -225,7 +234,7 @@ class NotificationService with WidgetsBindingObserver {
     // The SDK's withSenderNamePrefix, but with the sender's nickname.
     if (!room.isDirectChat &&
         event.type == EventTypes.Message &&
-        Event.textOnlyMessageTypes.contains(event.messageType)) {
+        _textOnlyMessageTypes.contains(event.messageType)) {
       body = '${event.senderFromMemoryOrFallback.nickOrDisplayname}: $body';
     }
     try {

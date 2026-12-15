@@ -66,7 +66,7 @@ void main() {
                     type: 'im.ponies.room_emotes',
                     stateKey: 'fluffy',
                     senderId: fakeUserId,
-                    eventId: '\$roompack',
+                    eventId: EventId('\$roompack'),
                     originServerTs: DateTime.fromMillisecondsSinceEpoch(
                       1700000000000,
                     ),
@@ -92,7 +92,7 @@ void main() {
       settings = await AppSettings.load();
     });
 
-    final room = client.getRoomById('!room0:fake')!;
+    final room = client.getRoomById(RoomId('!room0:fake'))!;
     await tester.pumpWidget(_app(room, settings));
     for (var i = 0; i < 10; i++) {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
@@ -115,8 +115,7 @@ void main() {
     // …and the legacy key was emptied.
     final legacyPuts = FakeMatrixApi.calledEndpoints.entries
         .where(
-          (e) =>
-              e.key.contains('account_data/$legacyStickerPacksAccountData'),
+          (e) => e.key.contains('account_data/$legacyStickerPacksAccountData'),
         )
         .expand((e) => e.value)
         .toList();

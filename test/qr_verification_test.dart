@@ -29,7 +29,7 @@ void main() {
       request = KeyVerification(
         encryption: client.encryption ?? Encryption(client: client),
         userId: fakeUserId,
-        deviceId: 'OTHERDEVICE',
+        deviceId: DeviceId('OTHERDEVICE'),
       );
       request.possibleMethods = [EventTypes.QRShow, EventTypes.Sas];
       request.qrCode = QRCode(

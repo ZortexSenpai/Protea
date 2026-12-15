@@ -52,7 +52,9 @@ void main() {
         ),
       );
       final response = await request.close();
-      final body = await response.transform(const SystemEncoding().decoder).join();
+      final body = await response
+          .transform(const SystemEncoding().decoder)
+          .join();
 
       expect(await tokenFuture, 'syt_secret');
       expect(body, contains('Login successful'));

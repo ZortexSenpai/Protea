@@ -29,7 +29,7 @@ Future<void> openDirectChat(
   final encrypt = SettingsScope.of(context).encryptNewDirectChats;
   try {
     final roomId = await client.startDirectChat(
-      userId,
+      UserId(userId),
       enableEncryption: encrypt,
     );
     beforeOpen?.call();
@@ -204,7 +204,7 @@ class _UserProfileCardState extends State<UserProfileCard> {
   PowerLevelRole? get _role {
     final room = widget.room;
     if (room == null) return null;
-    final user = room.unsafeGetUserFromMemoryOrFallback(widget.userId);
+    final user = room.unsafeGetUserFromMemoryOrFallback(UserId(widget.userId));
     if (user.membership != Membership.join) return null;
     return user.powerLevel.role;
   }
@@ -221,9 +221,9 @@ class _UserProfileCardState extends State<UserProfileCard> {
   Future<void> _toggleIgnore() async {
     try {
       if (_ignored) {
-        await widget.client.unignoreUser(widget.userId);
+        await widget.client.unignoreUser(UserId(widget.userId));
       } else {
-        await widget.client.ignoreUser(widget.userId);
+        await widget.client.ignoreUser(UserId(widget.userId));
       }
       if (mounted) setState(() {});
     } catch (e) {
