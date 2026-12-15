@@ -42,6 +42,12 @@ void main() {
         ),
       ),
     );
+    // Without a group, cancel() cannot remove toasts of an app without
+    // package identity; the plugin throws in initialize unless the name is
+    // 1-64 UTF-16 code units with no NUL.
+    expect(windows.groupName, isNotNull);
+    expect(windows.groupName!.length, inInclusiveRange(1, 64));
+    expect(windows.groupName, isNot(contains('\u0000')));
   });
 
   for (final platform in desktopPlatforms) {

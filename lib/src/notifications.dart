@@ -77,6 +77,13 @@ class NotificationService with WidgetsBindingObserver {
       // across releases: change it and taps on toasts from an older install
       // stop reaching the app.
       guid: '45985c6e-b3da-4c8e-8255-a57684e6573c',
+      // Without package identity (no MSIX), Windows removes a toast by tag
+      // only within a group, so without one cancel() is a silent no-op and
+      // read rooms' toasts linger. Toasts shown before this was set stay
+      // ungrouped, but the cancelAll() at startup clears them (it clears
+      // the whole app id, grouped or not). 1-64 characters, no NUL, or
+      // initialize throws.
+      groupName: 'Protea',
     ),
   );
 
