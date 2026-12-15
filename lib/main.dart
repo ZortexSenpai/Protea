@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'src/client_manager.dart';
@@ -135,7 +135,15 @@ class ProteaApp extends StatelessWidget {
                 onPointerHover: (_) => presence?.notifyActivity(),
                 child: SmoothScrolling(
                   enabled: settings.smoothScrolling,
-                  child: child ?? const SizedBox.shrink(),
+                  // Gives widgets from packages still on the legacy
+                  // package:flutter/material.dart (media_kit_video's video
+                  // controls, including their fullscreen route) this app's
+                  // theme and Material localizations. Remove once those
+                  // dependencies have moved to material_ui.
+                  // ignore: deprecated_member_use
+                  child: MaterialUiCompatibilityBridge(
+                    child: child ?? const SizedBox.shrink(),
+                  ),
                 ),
               ),
             ),

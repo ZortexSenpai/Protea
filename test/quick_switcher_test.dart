@@ -1,7 +1,7 @@
 // Quick switcher (Ctrl/Cmd+T): lists rooms by recency, finds people
 // people through the user directory, and supports @/# scoping plus
 // arrow-key navigation. Switching rooms puts the caret in the message box.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';

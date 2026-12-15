@@ -1,6 +1,6 @@
 // Room settings: the full Matrix permission set, the roles section, and
 // banners for plain (non-space) rooms.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:protea/l10n/generated/app_localizations.dart';

@@ -4,7 +4,7 @@
 // semantics pipeline and SelectionArea's microtask flush are fragile
 // (flutter/flutter#184400). The Linux embedder always enables semantics.
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:protea/src/motion.dart';
 import 'package:protea/src/smooth_scroll.dart';

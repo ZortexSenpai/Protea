@@ -2,7 +2,7 @@
 // only sanity assertions). Drives the real RoomPage via the fake-client
 // harness, mirroring app_semantics_fuzz_test's setup.
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:protea/l10n/generated/app_localizations.dart';

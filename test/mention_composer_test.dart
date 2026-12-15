@@ -2,7 +2,7 @@
 // as links plus m.mentions, kept through an edit, pinging a reply's author
 // only when asked, and shown as pills with the members' current names.
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';

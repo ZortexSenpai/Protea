@@ -1,7 +1,7 @@
 // Desktop notifications must be dismissed once their room is read (in the
 // app or on another device) — lingering ones keep the launcher's unread
 // badge alive on Linux.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';

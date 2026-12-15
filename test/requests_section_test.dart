@@ -2,7 +2,7 @@
 // spaces) and the user's own knocks are collected at the top of the Home
 // list with inline accept/decline, instead of being mixed into the channels
 // and the spaces rail.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:protea/src/client_manager.dart';

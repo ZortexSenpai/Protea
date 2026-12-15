@@ -1,7 +1,7 @@
 // The composer's emoji/GIF/sticker/poll pickers are inline panels rising
 // above the input bar — not popup dialogs.
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';

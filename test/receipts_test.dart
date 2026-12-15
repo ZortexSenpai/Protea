@@ -1,7 +1,7 @@
 // Read receipts arrive as ephemeral sync data and reach the bubbles through
 // a page-level ValueNotifier (no full page rebuild); this guards the whole
 // path: sync -> notifier -> per-bubble receipts row.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:protea/l10n/generated/app_localizations.dart';

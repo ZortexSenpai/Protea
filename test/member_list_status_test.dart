@@ -2,7 +2,7 @@
 // (MSC4426's `m.status` and Commet's `chat.commet.profile_status`) and the
 // `m.presence` status message. The profile fields win; presence is only the
 // fallback. The member list and the chat title must agree on that order.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:protea/l10n/generated/app_localizations.dart';

@@ -1,6 +1,6 @@
 // The Klipy API key is a secret: the integrations field obscures it like a
 // password, with an eye toggle to reveal it.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:protea/l10n/generated/app_localizations.dart';

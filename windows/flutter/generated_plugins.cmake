@@ -7,13 +7,13 @@ list(APPEND FLUTTER_PLUGIN_LIST
   desktop_drop
   file_selector_windows
   media_kit_libs_windows_video
-  media_kit_video
   pasteboard
   record_windows
   screen_retriever_windows
   sqlite3_flutter_libs
   tray_manager
   url_launcher_windows
+  media_kit_video
   window_manager
 )
 

@@ -1,6 +1,6 @@
 // Picking a space in the rail reopens the channel last opened there, and
 // the choice survives a restart (per account, in SharedPreferences).
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:protea/src/client_manager.dart';

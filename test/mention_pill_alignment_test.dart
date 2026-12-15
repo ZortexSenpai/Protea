@@ -1,6 +1,6 @@
 // Mention pills in messages sit on the text's baseline, like the words
 // around them, instead of floating above it.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';

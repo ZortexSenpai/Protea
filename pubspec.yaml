@@ -35,7 +35,7 @@ dependencies:
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
+  cupertino_icons: ^2.0.0
   matrix: ^8.1.0
   # Used directly to wrap the Matrix SDK's HTTP client for error logging.
   http: ^1.6.0
@@ -54,11 +54,14 @@ dependencies:
   flutter_html: ^3.0.0
   # Parses the post HTML in X/Bluesky oEmbed answers (site link previews);
   # already in the graph through flutter_html.
-  html: ^0.15.6
-  flutter_local_notifications: ^22.0.1
+  # Held at 0.15.6: flutter_html 3.0.0 imports html's private
+  # src/query_selector.dart and calls its `matches`, which 0.15.7 removed
+  # (compile error inside flutter_html). Lift once flutter_html stops using it.
+  html: ">=0.15.6 <0.15.7"
+  flutter_local_notifications: ^23.1.0
   scrollable_positioned_list: ^0.3.8
   desktop_drop: ^0.7.1
-  pasteboard: ^0.5.0
+  pasteboard: ^0.6.2
   flutter_highlight: ^0.7.0
   highlight: ^0.7.0
   record: ^7.1.1
@@ -78,6 +81,9 @@ dependencies:
   # SHA-256 check of downloaded update archives against GitHub's digest.
   crypto: ^3.0.7
   flutter_svg: ^2.3.3
+  # Material widgets, decoupled from the framework's deprecated
+  # package:flutter/material.dart (Flutter 3.50).
+  material_ui: ^1.14.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

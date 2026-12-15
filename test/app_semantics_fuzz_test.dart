@@ -3,7 +3,7 @@
 // '!child.attached' semantics assertion seen on Linux (where AT-SPI keeps
 // semantics active).
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:protea/src/client_manager.dart';

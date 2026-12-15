@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:file_selector/file_selector.dart';
 // Matrix's Visibility enum is used below; Flutter's Visibility widget is
 // not.
-import 'package:flutter/material.dart' hide Visibility;
+import 'package:material_ui/material_ui.dart' hide Visibility;
 import 'package:flutter/services.dart';
 import 'package:matrix/matrix.dart';
 

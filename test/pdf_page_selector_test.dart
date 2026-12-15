@@ -1,7 +1,7 @@
 // The PDF viewer's page selector: an editable page number with arrows, the
 // way Chrome's and Firefox's PDF toolbars do it. The viewer itself is not
 // exercised here — pdfrx needs pdfium, which the test VM has no build of.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:protea/l10n/generated/app_localizations.dart';
 import 'package:protea/src/widgets/pdf_preview.dart';

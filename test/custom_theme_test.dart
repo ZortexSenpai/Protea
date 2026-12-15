@@ -2,7 +2,7 @@
 // derived. The derivation has to keep the picked colors exactly and produce
 // an elevation ramp that runs the right way for a light and a dark palette
 // alike, or panels stop being distinguishable from the page behind them.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:protea/src/settings.dart';
 import 'package:protea/src/theme_code.dart';

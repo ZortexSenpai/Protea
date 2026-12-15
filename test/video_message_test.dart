@@ -1,7 +1,7 @@
 // Video attachments render as an inline player preview (play button and
 // duration badge) instead of a generic file tile. Playback itself needs the
 // native mpv library, so the test stops at the preview.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:protea/l10n/generated/app_localizations.dart';

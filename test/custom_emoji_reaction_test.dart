@@ -1,7 +1,7 @@
 // Custom emoji reactions (MSC4027) carry an mxc:// URI as the reaction key;
 // the chip must render the emote image, not the raw URI text.
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';

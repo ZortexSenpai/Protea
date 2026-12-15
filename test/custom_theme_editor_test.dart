@@ -1,7 +1,7 @@
 // Picking the Custom theme opens a six-color editor, seeded from the theme
 // that was on screen so it never starts from nothing, and editing a color
 // restyles the app right away.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:protea/l10n/generated/app_localizations.dart';

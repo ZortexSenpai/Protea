@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A simple avatar that shows the first letter of [name] on a color derived
 /// from the name itself, so every user and room gets a stable color.

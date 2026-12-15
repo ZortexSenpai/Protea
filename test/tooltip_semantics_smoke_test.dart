@@ -3,7 +3,7 @@
 // upstream (flutter/flutter#186826, #186118, #186564). Shows a tooltip with
 // semantics enabled, then removes/rebuilds its anchor while it is visible.
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:protea/src/motion.dart';
 

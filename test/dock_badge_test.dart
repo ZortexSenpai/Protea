@@ -1,7 +1,7 @@
 // The app icon badge (macOS Dock, Windows taskbar) shows what waits across
 // all accounts: unread notification counts plus pending invitations,
 // updated by every sync — including the echo of a room being read.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';

@@ -2,7 +2,7 @@
 // is a layer under the timeline that has to stay out of the way when unset.
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:protea/l10n/generated/app_localizations.dart';
 import 'package:protea/src/settings.dart';

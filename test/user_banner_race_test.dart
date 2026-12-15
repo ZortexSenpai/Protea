@@ -1,7 +1,7 @@
 // A nameplate row recycled from one user to another must not keep the old
 // user's banner: an in-flight profile fetch for the previous user may
 // complete after the switch and must be discarded.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:protea/src/widgets/mxc_avatar.dart';

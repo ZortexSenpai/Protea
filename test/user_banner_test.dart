@@ -1,7 +1,7 @@
 // The nameplate banner must fill its whole tile (cover) instead of sitting
 // right-aligned at natural width, which left a bare dark stripe behind the
 // username.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:protea/src/widgets/mxc_avatar.dart';

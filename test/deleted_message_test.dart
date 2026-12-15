@@ -1,7 +1,7 @@
 // Deleted (redacted) messages render as an inert placeholder pill: no
 // hover quick actions, no context menu, nothing to interact with.
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:matrix/matrix.dart';
 import 'package:protea/l10n/generated/app_localizations.dart';
